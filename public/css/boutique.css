@@ -7,70 +7,77 @@
 
 :root {
     /* -------------------------------------------------------------------------
-       1. PALETA OFICIAL BELLA GIRLS (Durazno, Crema, Rosa, Marfil, Durazno Suave)
+       1. PALETA OFICIAL UNIFICADA BELLA GIRLS
        ------------------------------------------------------------------------- */
-    --peach-coral:     #FEA38E;  /* Acento principal, botones, elementos activos */
-    --cream:           #FFDFC3;  /* Fondos suaves, tarjetas, hover */
-    --pink:            #FBA2A8;  /* Acento secundario, badges, gráficos */
-    --ivory:           #F6E8D0;  /* Fondo general de la app */
-    --peach-soft:      #F3B5A0;  /* Bordes, detalles, estados hover */
+    --grad-base:          linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
+    --grad-accent:        linear-gradient(135deg, #D09192 0%, #C82471 100%);
+    --grad-accent-hover:  linear-gradient(135deg, #C82471 0%, #9B1B56 100%);
+
+    --color-primary:         #C82471;  /* Botones, ítem activo, enlaces, foco */
+    --color-primary-soft:    #DB5F84;  /* Acento suave, bordes */
+    --color-peach:           #FED7B8;  /* Fondos suaves, tarjetas, hover */
+    --color-rose-soft:       #D09192;  /* Acento secundario, badges */
+    --color-surface:         #FFFFFF;  /* Superficies limpias */
+    --color-text:            #4A1F2A;  /* Vino oscuro para texto y títulos */
+    --color-text-on-primary: #FFFFFF;  /* Blanco, solo sobre acentos fuertes */
 
     /* Colores de Apoyo y Contraste WCAG AA (4.5:1+) */
-    --wine-dark:       #4A1F2A;  /* Texto principal y títulos con alto contraste */
-    --wine-darker:     #36121D;  /* Fondo profundo para sidebar nocturno */
-    --coral-contrast:  #D84C38;  /* Coral más intenso para botones con texto blanco */
-    --coral-hover:     #BE3C29;  /* Hover de botones coral */
+    --wine-dark:       #4A1F2A;
+    --coral-contrast:  #C82471;
+    --coral-hover:     #9B1B56;
 
     /* Mapeo de tokens heredados para retrocompatibilidad total */
-    --rosa-principal:   var(--peach-coral);
-    --rosa-intenso:     var(--coral-contrast);
-    --fucsia-oscuro:    var(--coral-contrast);
-    --dorado-principal: var(--cream);
-    --dorado-champagne: var(--ivory);
-    --dorado-oscuro:    var(--peach-soft);
-    --rojo-vino:        var(--wine-dark);
+    --peach-coral:      #C82471;
+    --cream:            #FED7B8;
+    --pink:             #D09192;
+    --ivory:            #FFF9F6;
+    --peach-soft:       #F4D3C6;
+    --rosa-principal:   #C82471;
+    --rosa-intenso:     #C82471;
+    --fucsia-oscuro:    #9B1B56;
+    --dorado-principal: #FED7B8;
+    --dorado-champagne: #FFF9F6;
+    --dorado-oscuro:    #D09192;
+    --rojo-vino:        #4A1F2A;
     --blanco:           #FFFFFF;
 
     /* -------------------------------------------------------------------------
        2. GRADIENTES OFICIALES
        ------------------------------------------------------------------------- */
-    /* Acción principal (botones primarios, ítem activo del menú, enlaces) */
-    --grad-accion: linear-gradient(135deg, var(--peach-coral) 0%, var(--coral-contrast) 100%);
-    --grad-accion-hover: linear-gradient(135deg, var(--coral-contrast) 0%, var(--coral-hover) 100%);
-    --grad-coral: linear-gradient(135deg, var(--peach-coral) 0%, var(--coral-contrast) 100%);
-    --grad-header: #FFFFFF;
-    --grad-suave: linear-gradient(180deg, #FFFFFF 0%, var(--cream) 100%);
+    --grad-accion:       var(--grad-accent);
+    --grad-accion-hover: var(--grad-accent-hover);
+    --grad-coral:        var(--grad-accent);
+    --grad-header:       #FFFFFF;
+    --grad-suave:        linear-gradient(180deg, #FFFFFF 0%, #FED7B8 100%);
 
     /* -------------------------------------------------------------------------
        3. TOKENS SEMÁNTICOS Y RETROCOMPATIBILIDAD
        ------------------------------------------------------------------------- */
-    --color-primary: var(--coral-contrast);
-    --color-primary-hover: var(--coral-hover);
-    --color-secondary: var(--peach-coral);
-    --color-accent: var(--peach-soft);
-    --color-accent-dark: var(--coral-contrast);
-    --color-bg-light: var(--cream);
-    --color-bg-app: var(--ivory);
-    --color-bg-card: #FFFFFF;
-    --color-bg-sidebar: #FFFFFF;
-    --color-bg-subtle: rgba(254, 163, 142, 0.12);
-    --color-bg-champagne: var(--ivory);
-    --color-bg-hover: rgba(254, 163, 142, 0.16);
+    --color-primary-hover: var(--grad-accent-hover);
+    --color-secondary:     #DB5F84;
+    --color-accent:        #D09192;
+    --color-accent-dark:   #C82471;
+    --color-bg-light:      #FFF3EB;
+    --color-bg-app:        #FFF9F6;
+    --color-bg-card:       #FFFFFF;
+    --color-bg-sidebar:    var(--grad-base);
+    --color-bg-subtle:     rgba(200, 36, 113, 0.08);
+    --color-bg-champagne:  #FFF9F6;
+    --color-bg-hover:      rgba(254, 215, 184, 0.35);
 
-    --color-border: var(--peach-soft);
-    --color-border-strong: var(--peach-coral);
-    --color-border-focus: var(--coral-contrast);
-    --color-border-gold: var(--peach-soft);
+    --color-border:        #F4D3C6;
+    --color-border-strong: #DB5F84;
+    --color-border-focus:  #C82471;
+    --color-border-gold:   #FED7B8;
 
     /* -------------------------------------------------------------------------
        4. CONTRASTE Y TIPOGRAFÍA (WCAG AA)
        ------------------------------------------------------------------------- */
-    --color-text-on-primary: #FFFFFF;
-    --color-text-title: var(--wine-dark);
-    --color-text-dark: var(--wine-dark);
-    --color-text-main: var(--wine-dark);
-    --color-text-muted: #7D5863;
-    --color-text-on-gold: var(--wine-dark);
+    --color-text-title:    #4A1F2A;
+    --color-text-dark:     #4A1F2A;
+    --color-text-main:     #4A1F2A;
+    --color-text-muted:    #8A606E;
+    --color-text-on-gold:  #4A1F2A;
 
     /* -------------------------------------------------------------------------
        5. SOMBRAS ARMONIZADAS
@@ -79,31 +86,31 @@
     --shadow-pink-sm: 0 2px 8px rgba(74, 31, 42, 0.08);
     --shadow-pink-md: 0 4px 16px rgba(74, 31, 42, 0.12);
     --shadow-pink-lg: 0 8px 28px rgba(74, 31, 42, 0.16);
-    --shadow-card: 0 2px 10px rgba(74, 31, 42, 0.04);
-    --shadow-gold: 0 3px 12px rgba(216, 76, 56, 0.15);
+    --shadow-card:    0 2px 10px rgba(74, 31, 42, 0.04);
+    --shadow-gold:    0 3px 12px rgba(200, 36, 113, 0.15);
 
     /* -------------------------------------------------------------------------
        6. ALERTAS Y ESTADOS CÁLIDOS
        ------------------------------------------------------------------------- */
-    --color-success: #2E7D52;
-    --color-success-bg: #E2F5E9;
+    --color-success:        #2E7D52;
+    --color-success-bg:     #E2F5E9;
     --color-success-border: #A3E0BF;
-    --color-success-text: #2E7D52;
+    --color-success-text:   #2E7D52;
 
-    --color-warning: #B87333;
-    --color-warning-bg: #FFF1E0;
-    --color-warning-border: var(--peach-soft);
-    --color-warning-text: #B87333;
+    --color-warning:        #B87333;
+    --color-warning-bg:     #FFF1E0;
+    --color-warning-border: #FED7B8;
+    --color-warning-text:   #B87333;
 
-    --color-danger: #C0392B;
-    --color-danger-bg: #FDEDEC;
-    --color-danger-border: var(--pink);
-    --color-danger-text: #C0392B;
+    --color-danger:         #C0392B;
+    --color-danger-bg:      #FDEDEC;
+    --color-danger-border:  #D09192;
+    --color-danger-text:    #C0392B;
 
-    --color-info: var(--coral-contrast);
-    --color-info-bg: rgba(254, 163, 142, 0.15);
-    --color-info-border: var(--peach-soft);
-    --color-info-text: var(--coral-contrast);
+    --color-info:           #C82471;
+    --color-info-bg:        rgba(200, 36, 113, 0.10);
+    --color-info-border:    #F4D3C6;
+    --color-info-text:      #C82471;
 
     /* -------------------------------------------------------------------------
        7. DIMENSIONES Y ESCALADO GLOBAL (Compacto 10-15% más ágil y armónico)

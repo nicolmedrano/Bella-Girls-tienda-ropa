@@ -81,8 +81,8 @@
     }
 
     .chart-card {
-        background: var(--card, #FFFFFF);
-        border: 1px solid var(--peach-soft, #F3B5A0);
+        background: var(--color-surface, #FFFFFF);
+        border: 1px solid var(--color-peach, #FED7B8);
         border-radius: 20px;
         padding: 22px;
         box-shadow: 0 4px 18px rgba(74, 31, 42, 0.05);
@@ -115,22 +115,18 @@
     .ranking-label {
         font-size: 0.85rem;
         font-weight: 600;
-        color: var(--wine-dark, #4A1F2A);
-    }
-
-    [data-theme="dark"] .ranking-label {
-        color: #FFDFC3;
+        color: var(--color-text, #4A1F2A);
     }
 
     .ranking-count {
         font-size: 0.82rem;
         font-weight: 700;
-        color: var(--coral-contrast, #D84C38);
+        color: var(--color-primary, #C82471);
     }
 
     .ranking-progress-bar-bg {
         height: 10px;
-        background: rgba(243, 181, 160, 0.25);
+        background: rgba(254, 215, 184, 0.4);
         border-radius: 50px;
         overflow: hidden;
         margin-top: 5px;
@@ -138,7 +134,7 @@
 
     .ranking-progress-bar-fill {
         height: 100%;
-        background: linear-gradient(90deg, var(--peach-coral) 0%, var(--coral-contrast) 100%);
+        background: var(--grad-accent, linear-gradient(135deg, #D09192, #C82471));
         border-radius: 50px;
         transition: width 0.8s ease;
     }
@@ -235,10 +231,10 @@
                         <i class="bi bi-cash-stack"></i>
                     </div>
                 </div>
-                <div class="kpi-value" style="color: var(--coral-contrast, #D84C38);">
+                <div class="kpi-value" style="color: var(--color-primary, #C82471);">
                     Bs. {{ number_format($ventasMes, 2) }}
                 </div>
-                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: var(--peach-soft, #F3B5A0) !important;">
+                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: var(--color-peach, #FED7B8) !important;">
                     <small class="text-muted" style="font-size: 0.78rem;">Ingresos netos facturados</small>
                     <span class="badge" style="background: var(--okbg); color: var(--ok); font-size: 0.70rem;">Activo</span>
                 </div>
@@ -249,15 +245,15 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi-card alert-card">
                 <div class="d-flex align-items-center justify-content-between">
-                    <span class="kpi-label" style="color: #9C1F38;">Stock Bajo (Alerta)</span>
+                    <span class="kpi-label" style="color: #9B1B56;">Stock Bajo (Alerta)</span>
                     <div class="kpi-icon-box pink">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                     </div>
                 </div>
-                <div class="kpi-value" style="color: #C02A48;">{{ $productosStockBajo }}</div>
-                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: rgba(251, 162, 168, 0.4) !important;">
+                <div class="kpi-value" style="color: #C82471;">{{ $productosStockBajo }}</div>
+                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: rgba(208, 145, 146, 0.4) !important;">
                     <small class="text-muted" style="font-size: 0.78rem;">Variantes con &le; 5 prendas</small>
-                    <a href="#seccionAlertasStock" class="text-decoration-none fw-semibold" style="font-size: 0.78rem; color: #C02A48;">Atender &darr;</a>
+                    <a href="#seccionAlertasStock" class="text-decoration-none fw-semibold" style="font-size: 0.78rem; color: #C82471;">Atender &darr;</a>
                 </div>
             </div>
         </div>
@@ -275,11 +271,11 @@
                     </div>
                     <div class="d-flex align-items-center gap-3" style="font-size: 0.78rem; font-weight: 600;">
                         <span class="d-flex align-items-center gap-1">
-                            <span style="width: 12px; height: 12px; background: #D84C38; border-radius: 3px; display: inline-block;"></span>
+                            <span style="width: 12px; height: 12px; background: #C82471; border-radius: 3px; display: inline-block;"></span>
                             <span>Ventas</span>
                         </span>
                         <span class="d-flex align-items-center gap-1">
-                            <span style="width: 12px; height: 12px; background: #FEA38E; border-radius: 3px; display: inline-block;"></span>
+                            <span style="width: 12px; height: 12px; background: #DB5F84; border-radius: 3px; display: inline-block;"></span>
                             <span>Gastos / Compras</span>
                         </span>
                     </div>
@@ -301,34 +297,34 @@
                     <canvas id="chartCanalesVenta"></canvas>
                 </div>
                 <!-- Leyenda de canales personalizada (5 colores oficiales) -->
-                <div class="row g-2 mt-2 pt-2 border-top" style="border-color: var(--peach-soft, #F3B5A0) !important;">
+                <div class="row g-2 mt-2 pt-2 border-top" style="border-color: var(--color-peach, #FED7B8) !important;">
                     <div class="col-6">
                         <div class="channel-legend-item">
-                            <span class="channel-legend-dot" style="background: #FEA38E;"></span>
+                            <span class="channel-legend-dot" style="background: #C82471;"></span>
                             <span>WhatsApp</span>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="channel-legend-item">
-                            <span class="channel-legend-dot" style="background: #FFDFC3; border: 1px solid #F3B5A0;"></span>
+                            <span class="channel-legend-dot" style="background: #FED7B8; border: 1px solid #D09192;"></span>
                             <span>Instagram</span>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="channel-legend-item">
-                            <span class="channel-legend-dot" style="background: #FBA2A8;"></span>
+                            <span class="channel-legend-dot" style="background: #D09192;"></span>
                             <span>Facebook</span>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="channel-legend-item">
-                            <span class="channel-legend-dot" style="background: #D84C38;"></span>
+                            <span class="channel-legend-dot" style="background: #DB5F84;"></span>
                             <span>TikTok</span>
                         </div>
                     </div>
                     <div class="col-12">
                         <div class="channel-legend-item">
-                            <span class="channel-legend-dot" style="background: #F3B5A0;"></span>
+                            <span class="channel-legend-dot" style="background: #9B1B56;"></span>
                             <span>Tienda Física</span>
                         </div>
                     </div>
@@ -501,13 +497,13 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Paleta oficial de tokens en JavaScript
-        const COLOR_CORAL = '#D84C38';
-        const COLOR_PEACH = '#FEA38E';
-        const COLOR_PINK = '#FBA2A8';
-        const COLOR_CREAM = '#FFDFC3';
-        const COLOR_PEACH_SOFT = '#F3B5A0';
-        const COLOR_WINE = '#4A1F2A';
+        // Paleta oficial unificada del sistema
+        const COLOR_PRIMARY = '#C82471';       // Acento fuerte / Ventas
+        const COLOR_PRIMARY_SOFT = '#DB5F84';  // Base degradado / Gastos
+        const COLOR_ROSE_SOFT = '#D09192';     // Rosa suave
+        const COLOR_PEACH = '#FED7B8';         // Durazno / Crema base
+        const COLOR_WINE_DEEP = '#9B1B56';     // Vino profundo
+        const COLOR_WINE = '#4A1F2A';          // Vino oscuro para textos y tooltips
 
         /* =====================================================================
            1. GRÁFICO DE LÍNEAS / ÁREAS: VENTAS VS. GASTOS (ÚLTIMOS 6 MESES)
@@ -522,12 +518,12 @@
                         {
                             label: 'Ventas (Bs.)',
                             data: {!! json_encode($chartVentasData) !!},
-                            borderColor: COLOR_CORAL,
-                            backgroundColor: 'rgba(216, 76, 56, 0.12)',
+                            borderColor: COLOR_PRIMARY,
+                            backgroundColor: 'rgba(200, 36, 113, 0.12)',
                             fill: true,
                             tension: 0.38,
                             borderWidth: 2.5,
-                            pointBackgroundColor: COLOR_CORAL,
+                            pointBackgroundColor: COLOR_PRIMARY,
                             pointBorderColor: '#FFFFFF',
                             pointBorderWidth: 2,
                             pointRadius: 4,
@@ -536,13 +532,13 @@
                         {
                             label: 'Gastos / Compras (Bs.)',
                             data: {!! json_encode($chartGastosData) !!},
-                            borderColor: COLOR_PEACH,
-                            backgroundColor: 'rgba(254, 163, 142, 0.08)',
+                            borderColor: COLOR_PRIMARY_SOFT,
+                            backgroundColor: 'rgba(219, 95, 132, 0.08)',
                             fill: true,
                             tension: 0.38,
                             borderWidth: 2,
                             borderDash: [5, 5],
-                            pointBackgroundColor: COLOR_PEACH,
+                            pointBackgroundColor: COLOR_PRIMARY_SOFT,
                             pointBorderColor: '#FFFFFF',
                             pointBorderWidth: 2,
                             pointRadius: 3.5,
@@ -572,9 +568,10 @@
                         y: {
                             beginAtZero: true,
                             grid: {
-                                color: 'rgba(243, 181, 160, 0.25)'
+                                color: 'rgba(244, 211, 198, 0.40)'
                             },
                             ticks: {
+                                color: COLOR_WINE,
                                 font: { size: 11 },
                                 callback: function(val) {
                                     return 'Bs. ' + val;
@@ -583,7 +580,7 @@
                         },
                         x: {
                             grid: { display: false },
-                            ticks: { font: { size: 12, weight: '600' } }
+                            ticks: { color: COLOR_WINE, font: { size: 12, weight: '600' } }
                         }
                     }
                 }
@@ -602,11 +599,11 @@
                     datasets: [{
                         data: {!! json_encode($chartCanalesData) !!},
                         backgroundColor: [
-                            '#FEA38E', // WhatsApp: Coral / Durazno
-                            '#FFDFC3', // Instagram: Crema
-                            '#FBA2A8', // Facebook: Rosa
-                            '#D84C38', // TikTok: Coral Contraste
-                            '#F3B5A0'  // Tienda Física: Durazno Suave
+                            COLOR_PRIMARY,       // WhatsApp: #C82471
+                            COLOR_PEACH,         // Instagram: #FED7B8
+                            COLOR_ROSE_SOFT,     // Facebook: #D09192
+                            COLOR_PRIMARY_SOFT,  // TikTok: #DB5F84
+                            COLOR_WINE_DEEP      // Tienda Física: #9B1B56
                         ],
                         borderWidth: 3,
                         borderColor: '#FFFFFF',

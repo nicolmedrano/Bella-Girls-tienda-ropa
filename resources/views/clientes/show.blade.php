@@ -14,13 +14,13 @@
         justify-content: center;
         font-size: 1.6rem;
         font-weight: 700;
-        background: linear-gradient(135deg, var(--peach-coral, #FEA38E), var(--coral-contrast, #D84C38));
+        background: var(--grad-accent);
         color: #ffffff;
     }
     #mapaShowCliente {
         height: 220px;
         border-radius: 12px;
-        border: 1.5px solid var(--peach-soft, #F3B5A0);
+        border: 1.5px solid var(--color-peach, #FED7B8);
     }
 </style>
 @endpush
@@ -90,7 +90,7 @@
             <!-- Datos de contacto -->
             <div class="card-boutique p-3 mb-4">
                 <h6 class="font-serif fw-bold mb-3 border-bottom pb-2" style="color: var(--title, #4A1F2A);">
-                    <i class="bi bi-telephone-fill me-1" style="color: var(--coral-contrast, #D84C38);"></i> Información de Contacto
+                    <i class="bi bi-telephone-fill me-1" style="color: var(--color-primary, #C82471);"></i> Información de Contacto
                 </h6>
                 <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
                     <li class="d-flex justify-content-between">
@@ -126,7 +126,7 @@
             <!-- Direcciones de entrega -->
             <div class="card-boutique p-3">
                 <h6 class="font-serif fw-bold mb-3 border-bottom pb-2" style="color: var(--title, #4A1F2A);">
-                    <i class="bi bi-geo-alt-fill me-1" style="color: var(--coral-contrast, #D84C38);"></i> Direcciones de Entrega
+                    <i class="bi bi-geo-alt-fill me-1" style="color: var(--color-primary, #C82471);"></i> Direcciones de Entrega
                 </h6>
 
                 @forelse($cliente->direcciones as $dir)
@@ -134,7 +134,7 @@
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="badge" style="{{ $dir->es_principal ? 'background: var(--badbg, #FDEDEC); color: var(--bad, #C0392B); border: 1px solid var(--bad, #C0392B);' : 'background: #f8f9fa; color: #6c757d; border: 1px solid #ced4da;' }}">{{ $dir->alias }}</span>
                             @if($dir->es_principal)
-                                <small class="fw-bold" style="color: var(--coral-contrast, #D84C38);"><i class="bi bi-star-fill me-1"></i>Principal</small>
+                                <small class="fw-bold" style="color: var(--color-primary, #C82471);"><i class="bi bi-star-fill me-1"></i>Principal</small>
                             @endif
                         </div>
                         <div class="small fw-bold">{{ $dir->calle }}</div>
@@ -154,7 +154,7 @@
             <div class="card-boutique p-3">
                 <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
                     <h6 class="font-serif fw-bold m-0" style="color: var(--title, #4A1F2A);">
-                        <i class="bi bi-receipt me-1" style="color: var(--coral-contrast, #D84C38);"></i> Historial de Compras ({{ $cliente->ventas->count() }})
+                        <i class="bi bi-receipt me-1" style="color: var(--color-primary, #C82471);"></i> Historial de Compras ({{ $cliente->ventas->count() }})
                     </h6>
                 </div>
 

@@ -16,25 +16,25 @@
         justify-content: center;
         font-weight: 700;
         font-size: 1rem;
-        background: linear-gradient(135deg, var(--peach-coral, #FEA38E), var(--coral-contrast, #D84C38));
+        background: var(--grad-accent);
         color: #ffffff;
         box-shadow: 0 3px 10px rgba(216, 76, 56, 0.25);
         flex-shrink: 0;
     }
 
     .client-avatar.empresa {
-        background: linear-gradient(135deg, #4A1F2A, #36121D);
+        background: linear-gradient(135deg, var(--color-primary-soft, #DB5F84), var(--color-primary, #C82471));
     }
 
     /* Pestañas del Modal */
     .nav-tabs-boutique {
-        border-bottom: 2px solid var(--peach-soft, #F3B5A0);
+        border-bottom: 2px solid var(--color-peach, #FED7B8);
         gap: 6px;
     }
 
     .nav-tabs-boutique .nav-link {
         border: none;
-        color: var(--muted, #7D5863);
+        color: var(--muted, #8A606E);
         font-weight: 600;
         font-size: 0.9rem;
         padding: 10px 16px;
@@ -47,14 +47,14 @@
     }
 
     .nav-tabs-boutique .nav-link:hover {
-        color: var(--coral-contrast, #D84C38);
-        background: rgba(254, 163, 142, 0.12);
+        color: var(--color-primary, #C82471);
+        background: rgba(200, 36, 113, 0.10);
     }
 
     .nav-tabs-boutique .nav-link.active {
-        color: var(--coral-contrast, #D84C38);
+        color: var(--color-primary, #C82471);
         background: var(--card, #FFFFFF);
-        border-bottom: 3px solid var(--coral-contrast, #D84C38);
+        border-bottom: 3px solid var(--color-primary, #C82471);
     }
 
     /* Badges de Etiquetas Comerciales */
@@ -65,9 +65,9 @@
     }
 
     .badge-etiqueta-frecuente {
-        background-color: var(--cream, #FFDFC3) !important;
+        background-color: var(--color-peach, #FED7B8) !important;
         color: #8C4A14 !important;
-        border: 1px solid var(--peach-soft, #F3B5A0) !important;
+        border: 1px solid var(--color-rose-soft, #D09192) !important;
     }
 
     .badge-etiqueta-mayorista {
@@ -77,9 +77,9 @@
     }
 
     .badge-etiqueta-nuevo {
-        background-color: #D1E7DD !important;
-        color: #0F5132 !important;
-        border: 1px solid #BADBCC !important;
+        background-color: var(--color-success-bg, #E2F5E9) !important;
+        color: var(--color-success, #2E7D52) !important;
+        border: 1px solid #A3E0BF !important;
     }
 
     /* Selector interactivo de etiquetas en el modal */
@@ -90,9 +90,9 @@
         border-radius: 20px;
         font-size: 0.82rem;
         font-weight: 600;
-        border: 1.5px solid var(--peach-soft, #F3B5A0);
+        border: 1.5px solid var(--color-peach, #FED7B8);
         background: var(--card, #FFFFFF);
-        color: var(--muted, #7D5863);
+        color: var(--muted, #8A606E);
         transition: all 0.2s ease;
         display: inline-flex;
         align-items: center;
@@ -100,10 +100,10 @@
     }
 
     .tag-choice-badge.selected {
-        border-color: var(--coral-contrast, #D84C38);
-        background: var(--coral-contrast, #D84C38);
+        border-color: var(--color-primary, #C82471);
+        background: var(--color-primary, #C82471);
         color: #ffffff;
-        box-shadow: 0 2px 8px rgba(216, 76, 56, 0.35);
+        box-shadow: 0 2px 8px rgba(200, 36, 113, 0.35);
     }
 
     /* Orígenes Chips */

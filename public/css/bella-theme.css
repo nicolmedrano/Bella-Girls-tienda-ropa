@@ -1,9 +1,12 @@
 /* ==========================================================================
-   Bella Girls - Tema Oficial Rediseñado (Paleta Durazno, Crema, Rosa y Marfil)
+   Bella Girls - Tema Oficial Unificado
    Archivo centralizado del tema: bella-theme.css
-   Paleta: Peach-Coral (#FEA38E), Cream (#FFDFC3), Pink (#FBA2A8), 
-           Ivory (#F6E8D0), Peach-Soft (#F3B5A0), Wine-Dark (#4A1F2A), Coral-Contrast (#D84C38).
-   Soporte Completo para data-theme="light" | "dark" y prefers-color-scheme.
+   Paleta Oficial:
+   - Base del Sistema (Degradado): #DB5F84 → #FED7B8
+   - Acentos Fuertes (Degradado): #D09192 → #C82471
+   - Primario: #C82471 | Rosa Suave: #D09192 | Durazno/Crema: #FED7B8
+   - Texto y Títulos: Vino Oscuro (#4A1F2A) | Superficie: #FFFFFF
+   - Éxito (#2E7D52) | Peligro (#C0392B)
    ========================================================================== */
 
 /* Escala global centralizada: base 15px */
@@ -12,132 +15,68 @@ html {
 }
 
 /* ==========================================================================
-   1. VARIABLES DE TEMA Y TOKENS OBLIGATORIOS (CLARO Y NOCTURNO)
+   1. VARIABLES DE TEMA Y TOKENS OFICIALES DEL SISTEMA UNIFICADO
    ========================================================================== */
 
 :root {
-    /* Paleta Obligatoria */
-    --peach-coral:  #FEA38E;  /* Acento principal, botones, elementos activos */
-    --cream:        #FFDFC3;  /* Fondos suaves, tarjetas, hover */
-    --pink:         #FBA2A8;  /* Acento secundario, badges, gráficos */
-    --ivory:        #F6E8D0;  /* Fondo general de la app */
-    --peach-soft:   #F3B5A0;  /* Bordes, detalles, estados hover */
-
-    /* Colores de Apoyo para Accesibilidad y Contraste AA (4.5:1+) */
-    --wine-dark:      #4A1F2A;  /* Texto principal y títulos con alto contraste */
-    --wine-darker:    #36121D;  /* Fondo profundo para sidebar */
-    --coral-contrast: #D84C38;  /* Coral más intenso para botones con texto blanco */
-    --coral-hover:    #BE3C29;  /* Hover de botones coral */
-    
-    /* Estados Semánticos en Temperatura Cálida */
-    --success-warm:   #2E7D52;
-    --success-bg:     #E2F5E9;
-    --danger-warm:    #C0392B;
-    --danger-bg:      #FDEDEC;
-    --warning-warm:   #B87333;
-    --warning-bg:     #FFF1E0;
-
     /* Gradientes Oficiales del Sistema */
-    --grad-coral:     linear-gradient(135deg, var(--peach-coral) 0%, var(--coral-contrast) 100%);
-    --grad-coral-hover: linear-gradient(135deg, var(--coral-contrast) 0%, var(--coral-hover) 100%);
-    --grad-warm:      linear-gradient(135deg, var(--cream) 0%, var(--peach-soft) 50%, var(--peach-coral) 100%);
-    --grad-sakura:    linear-gradient(135deg, #FFDFC3 0%, #F3B5A0 40%, #FEA38E 70%, #FBA2A8 100%);
-    --grad-sidebar:   linear-gradient(180deg, #4A1F2A 0%, #36121D 100%);
-}
+    --grad-base:         linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
+    --grad-accent:       linear-gradient(135deg, #D09192 0%, #C82471 100%);
+    --grad-accent-hover: linear-gradient(135deg, #C82471 0%, #9B1B56 100%);
 
-/* Tema claro (por defecto, en :root y en [data-theme="light"]) */
-:root,
-[data-theme="light"] {
-    --app-bg: #F6E8D0;
-    --card: #FFFFFF;
-    --ink: #4A1F2A;
-    --muted: #7D5863;
-    --line: #F3B5A0;
-    --okbg: #E2F5E9;
-    --ok: #2E7D52;
-    --warnbg: #FFF1E0;
-    --warn: #B87333;
-    --badbg: #FDEDEC;
-    --bad: #C0392B;
-    --input-icon-bg: #FFDFC3;
-    --title: #4A1F2A;
-    --shadow: rgba(74, 31, 42, 0.08);
+    /* Colores Principales y Acentos */
+    --color-primary:         #C82471;  /* Botones, ítem activo, enlaces, foco */
+    --color-primary-soft:    #DB5F84;  /* Acento suave, bordes activos */
+    --color-peach:           #FED7B8;  /* Fondos suaves, hover, badges */
+    --color-rose-soft:       #D09192;  /* Acento secundario, bordes */
+    --color-surface:         #FFFFFF;  /* Tarjetas, tablas, modales, inputs */
+    --color-text:            #4A1F2A;  /* Vino oscuro para texto y títulos */
+    --color-text-on-primary: #FFFFFF;  /* Blanco, solo sobre acentos fuertes */
 
-    /* Variables del Menú Lateral (Sidebar) - Modo Claro con Paleta Durazno, Crema y Rosa */
-    --side-bg: #FFFFFF;
-    --side-text: #4A1F2A;
-    --side-text-muted: #7D5863;
-    --side-section: #D84C38;
-    --side-border: #F3B5A0;
-    --side-hover: #FFDFC3;
-    --side-card: #FFF8F2;
-    --side-active-bg: linear-gradient(135deg, #FEA38E 0%, #D84C38 100%);
-    --side-active-border: #D84C38;
+    /* Estados Semánticos Cálidos */
+    --color-success:    #2E7D52;
+    --color-success-bg: #E2F5E9;
+    --color-danger:     #C0392B;
+    --color-danger-bg:  #FDEDEC;
+    --color-warning:    #B87333;
+    --color-warning-bg: #FFF1E0;
+
+    /* Semántica General y Superficies */
+    --app-bg:           #FFF9F6;  /* Versión atenuada marfil/durazno con toque rosado */
+    --card:             #FFFFFF;
+    --ink:              #4A1F2A;
+    --title:            #4A1F2A;
+    --muted:            #8A606E;
+    --line:             #F4D3C6;
+    --shadow:           rgba(74, 31, 42, 0.08);
+
+    /* Menú Lateral (Sidebar) - Usa --grad-base con texto en vino oscuro #4A1F2A */
+    --side-bg:            linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
+    --side-text:          #4A1F2A;
+    --side-text-muted:    #6B2E42;
+    --side-section:       #9B1B56;
+    --side-border:        rgba(219, 95, 132, 0.35);
+    --side-hover:         rgba(255, 255, 255, 0.50);
+    --side-card:          rgba(255, 255, 255, 0.65);
+    --side-active-bg:     linear-gradient(135deg, #D09192 0%, #C82471 100%);
+    --side-active-border: #C82471;
+
+    /* Compatibilidad con variables previas del proyecto */
+    --peach-coral:      #C82471;
+    --cream:            #FED7B8;
+    --pink:             #D09192;
+    --ivory:            #FFF9F6;
+    --peach-soft:       #F4D3C6;
+    --wine-dark:        #4A1F2A;
+    --coral-contrast:   #C82471;
+    --coral-hover:      #9B1B56;
+    --grad-coral:       var(--grad-accent);
+    --grad-coral-hover: var(--grad-accent-hover);
+    --grad-sakura:      linear-gradient(135deg, #FED7B8 0%, #D09192 40%, #DB5F84 70%, #C82471 100%);
+    --grad-sidebar:     var(--grad-base);
+    --input-icon-bg:    #FFF3EB;
 
     color-scheme: light;
-}
-
-/* Tema nocturno ([data-theme="dark"]) */
-[data-theme="dark"] {
-    --app-bg: #1D0B12;
-    --card: #2B141E;
-    --ink: #FFDFC3;
-    --muted: #D9B3C0;
-    --line: #4E2533;
-    --okbg: #133A26;
-    --ok: #7BE0AE;
-    --warnbg: #4A2E12;
-    --warn: #FFD68A;
-    --badbg: #4A161E;
-    --bad: #FF9AA8;
-    --input-icon-bg: #3D1D28;
-    --title: #FFDFC3;
-    --shadow: rgba(0, 0, 0, 0.45);
-
-    /* Variables del Menú Lateral (Sidebar) - Tema Nocturno */
-    --side-bg: linear-gradient(180deg, #240C15 0%, #15060C 100%);
-    --side-text: #FFDFC3;
-    --side-text-muted: #D9B3C0;
-    --side-section: #FEA38E;
-    --side-border: #4E2533;
-    --side-hover: rgba(254, 163, 142, 0.14);
-    --side-card: #2F121C;
-    --side-active-bg: rgba(254, 163, 142, 0.20);
-    --side-active-border: #FEA38E;
-
-    color-scheme: dark;
-}
-
-/* Si no hay data-theme guardado, aplicar las variables oscuras con prefers-color-scheme */
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-        --app-bg: #1D0B12;
-        --card: #2B141E;
-        --ink: #FFDFC3;
-        --muted: #D9B3C0;
-        --line: #4E2533;
-        --okbg: #133A26;
-        --ok: #7BE0AE;
-        --warnbg: #4A2E12;
-        --warn: #FFD68A;
-        --badbg: #4A161E;
-        --bad: #FF9AA8;
-        --input-icon-bg: #3D1D28;
-        --title: #FFDFC3;
-        --shadow: rgba(0, 0, 0, 0.45);
-
-        --side-bg: linear-gradient(180deg, #240C15 0%, #15060C 100%);
-        --side-text: #FFDFC3;
-        --side-text-muted: #D9B3C0;
-        --side-section: #FEA38E;
-        --side-border: #4E2533;
-        --side-hover: rgba(254, 163, 142, 0.14);
-        --side-card: #2F121C;
-        --side-active-bg: rgba(254, 163, 142, 0.20);
-        --side-active-border: #FEA38E;
-
-        color-scheme: dark;
-    }
 }
 
 /* ==========================================================================
@@ -145,9 +84,8 @@ html {
    ========================================================================== */
 :root {
     --wine: var(--wine-dark);
-    --wine2: var(--wine-darker);
-    --rose: var(--peach-coral);
-    --pink: #FBA2A8;
+    --rose: var(--color-primary);
+    --pink: #D09192;
     --gold: var(--cream);
     --gold-champagne: var(--ivory);
     --gold-dark: var(--peach-soft);
@@ -538,8 +476,8 @@ a:hover {
     min-width: 42px;
     min-height: 42px;
     border-radius: 12px;
-    background: rgba(254, 163, 142, 0.15);
-    border: 1px solid var(--peach-soft, #F3B5A0);
+    background: rgba(219, 95, 132, 0.15);
+    border: 1px solid var(--color-peach, #FED7B8);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -552,9 +490,9 @@ a:hover {
 }
 
 .sidebar-toggle-btn:hover {
-    background: rgba(254, 163, 142, 0.28);
+    background: rgba(219, 95, 132, 0.28);
     transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(216, 76, 56, 0.15);
+    box-shadow: 0 3px 8px rgba(200, 36, 113, 0.20);
 }
 
 .sidebar-toggle-btn:active {
@@ -641,7 +579,7 @@ a:hover {
 }
 
 /* ==========================================================================
-   9. MENÚ LATERAL (SIDEBAR) - Adaptable a Modo Claro y Modo Nocturno
+   8. MENÚ LATERAL (SIDEBAR) - Sistema Unificado Oficial
    ========================================================================== */
 .sidebar {
     width: var(--sidebar-width);
@@ -654,7 +592,7 @@ a:hover {
     z-index: 1000;
     display: flex;
     flex-direction: column;
-    box-shadow: 2px 0 16px rgba(0, 0, 0, 0.15);
+    box-shadow: 2px 0 16px rgba(74, 31, 42, 0.15);
     transition: width 0.3s ease, transform 0.3s ease, background 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -694,7 +632,7 @@ a:hover {
     height: var(--sidebar-logo-size);
     border-radius: 50%;
     object-fit: contain;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 0 0 1.5px var(--gold-dark);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 0 0 1.5px var(--color-peach);
     flex-shrink: 0;
     transition: transform 0.25s ease;
 }
@@ -808,13 +746,13 @@ a:hover {
     box-shadow: none !important;
 }
 
-/* Ítem ACTIVO: degradado coral oficial con texto blanco */
+/* Ítem ACTIVO: degradado acento oficial (#D09192 → #C82471) con texto blanco */
 .nav-link-custom.active {
-    color: #FFFFFF !important;
-    background: linear-gradient(135deg, #FEA38E, #D84C38) !important;
+    color: var(--color-text-on-primary, #FFFFFF) !important;
+    background: var(--grad-accent) !important;
     font-weight: 700 !important;
-    border-left: 3px solid #D84C38 !important;
-    box-shadow: 0 4px 14px rgba(216, 76, 56, 0.30) !important;
+    border-left: 3px solid var(--color-primary, #C82471) !important;
+    box-shadow: 0 4px 14px rgba(200, 36, 113, 0.35) !important;
 }
 
 .nav-link-custom.active i {
@@ -823,7 +761,7 @@ a:hover {
 
 .nav-link-custom.active:hover {
     color: #FFFFFF !important;
-    background: linear-gradient(135deg, #FEA38E, #D84C38) !important;
+    background: var(--grad-accent-hover) !important;
 }
 
 /* Tarjeta de usuario al fondo */
@@ -840,14 +778,14 @@ a:hover {
     width: var(--sidebar-user-avatar-size);
     height: var(--sidebar-user-avatar-size);
     border-radius: 50%;
-    background: linear-gradient(135deg, #FEA38E, #D84C38) !important;
+    background: var(--grad-accent) !important;
     color: #FFFFFF !important;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
     font-size: 16px;
-    box-shadow: 0 2px 8px rgba(216, 76, 56, 0.30);
+    box-shadow: 0 2px 8px rgba(200, 36, 113, 0.30);
     flex-shrink: 0;
 }
 
@@ -861,15 +799,15 @@ a:hover {
 
 /* Badge de rol Administrador en tonos cálidos */
 .badge-role-gold {
-    background-color: rgba(254, 163, 142, 0.25) !important;
-    color: var(--coral-contrast, #D84C38) !important;
-    border: 1px solid var(--peach-soft, #F3B5A0) !important;
+    background-color: rgba(200, 36, 113, 0.12) !important;
+    color: var(--color-primary, #C82471) !important;
+    border: 1px solid var(--color-peach, #FED7B8) !important;
     font-size: var(--sidebar-user-role-size);
     font-weight: 700;
     padding: 2px 8px;
     border-radius: 20px;
     display: inline-block;
-    box-shadow: 0 1px 3px rgba(216, 76, 56, 0.15);
+    box-shadow: 0 1px 3px rgba(200, 36, 113, 0.10);
 }
 
 /* Botón Salir */
@@ -1082,8 +1020,8 @@ a:hover {
 .btn-primary,
 .btn-boutique,
 .btn-coral {
-    background: var(--grad-coral) !important;
-    color: #FFFFFF !important;
+    background: var(--grad-accent) !important;
+    color: var(--color-text-on-primary, #FFFFFF) !important;
     border: none !important;
     border-radius: 50px !important;
     padding: var(--btn-py) 20px;
@@ -1092,7 +1030,7 @@ a:hover {
     min-height: var(--btn-min-height);
     line-height: 1.35;
     transition: all 0.25s ease;
-    box-shadow: 0 4px 14px rgba(216, 76, 56, 0.25);
+    box-shadow: 0 4px 14px rgba(200, 36, 113, 0.28);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1104,16 +1042,16 @@ a:hover {
 .btn-primary:hover,
 .btn-boutique:hover,
 .btn-coral:hover {
-    background: var(--grad-coral-hover) !important;
+    background: var(--grad-accent-hover) !important;
     color: #FFFFFF !important;
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(216, 76, 56, 0.35);
+    box-shadow: 0 6px 18px rgba(200, 36, 113, 0.38);
 }
 
 .btn-outline-boutique {
     background: transparent !important;
-    border: 1.5px solid var(--coral-contrast) !important;
-    color: var(--coral-contrast) !important;
+    border: 1.5px solid var(--color-primary) !important;
+    color: var(--color-primary) !important;
     font-weight: 600;
     border-radius: 50px !important;
     padding: var(--btn-py) 18px;
@@ -1123,7 +1061,7 @@ a:hover {
 }
 
 .btn-outline-boutique:hover {
-    background: var(--grad-coral) !important;
+    background: var(--grad-accent) !important;
     color: #FFFFFF !important;
     border-color: transparent !important;
 }
@@ -1683,7 +1621,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 .form-check-input:focus-visible {
-    outline: 2.5px solid var(--coral-contrast, #D84C38) !important;
+    outline: 2.5px solid var(--color-primary, #C82471) !important;
     outline-offset: 2px !important;
 }
 

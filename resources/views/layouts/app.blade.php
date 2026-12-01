@@ -61,18 +61,18 @@
         .top-navbar-search .form-control {
             padding-left: 36px;
             border-radius: 50px;
-            background: rgba(255, 255, 255, 0.7);
-            border: 1px solid var(--peach-soft, #F3B5A0);
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid var(--color-peach, #FED7B8);
             font-size: 0.88rem;
-            color: var(--wine-dark, #4A1F2A);
+            color: var(--color-text, #4A1F2A);
             height: 38px;
             transition: all 0.2s ease;
         }
 
         .top-navbar-search .form-control:focus {
             background: #FFFFFF;
-            border-color: var(--coral-contrast, #D84C38);
-            box-shadow: 0 0 0 3px rgba(254, 163, 142, 0.25);
+            border-color: var(--color-primary, #C82471);
+            box-shadow: 0 0 0 3px rgba(200, 36, 113, 0.20);
         }
 
         /* Notificaciones Bell */
@@ -84,16 +84,16 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(255, 255, 255, 0.6);
-            border: 1px solid var(--peach-soft, #F3B5A0);
-            color: var(--wine-dark, #4A1F2A);
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid var(--color-peach, #FED7B8);
+            color: var(--color-text, #4A1F2A);
             transition: all 0.2s ease;
             text-decoration: none;
         }
 
         .btn-notification-bell:hover {
             background: #FFFFFF;
-            color: var(--coral-contrast, #D84C38);
+            color: var(--color-primary, #C82471);
             transform: translateY(-1px);
         }
 
@@ -103,7 +103,7 @@
             right: 4px;
             width: 10px;
             height: 10px;
-            background: var(--coral-contrast, #D84C38);
+            background: var(--color-primary, #C82471);
             border: 2px solid #FFFFFF;
             border-radius: 50%;
         }
@@ -112,13 +112,13 @@
         .navbar-greeting {
             font-size: 0.95rem;
             font-weight: 700;
-            color: var(--wine-dark, #4A1F2A);
+            color: var(--color-text, #4A1F2A);
             line-height: 1.2;
         }
 
         .navbar-date-subtext {
             font-size: 0.78rem;
-            color: var(--muted, #7D5863);
+            color: var(--muted, #8A606E);
         }
     </style>
     @stack('styles')
@@ -217,14 +217,14 @@
         <!-- Pie del Menú Lateral: Perfil del Usuario & Cerrar Sesión -->
         <div class="sidebar-user-footer">
             <div class="d-flex align-items-center gap-2 mb-2 sidebar-user-info">
-                <div class="sidebar-user-avatar" style="background: var(--grad-coral); color: #FFFFFF;" title="{{ Auth::user()->nombre ?? 'Valentina' }} {{ Auth::user()->apellido ?? '' }}">
+                <div class="sidebar-user-avatar" style="background: var(--grad-accent); color: #FFFFFF;" title="{{ Auth::user()->nombre ?? 'Valentina' }} {{ Auth::user()->apellido ?? '' }}">
                     {{ mb_substr(Auth::user()->nombre ?? 'A', 0, 1) }}
                 </div>
                 <div class="sidebar-user-meta text-truncate">
                     <div class="fw-bold sidebar-user-name text-truncate">
                         {{ Auth::user()->nombre ?? 'Valentina' }} {{ Auth::user()->apellido ?? '' }}
                     </div>
-                    <span class="badge" style="background: rgba(254, 163, 142, 0.25); color: var(--coral-contrast, #D84C38); font-size: 0.70rem;">
+                    <span class="badge" style="background: rgba(200, 36, 113, 0.12); color: var(--color-primary, #C82471); font-size: 0.70rem;">
                         {{ ucfirst(Auth::user()->rol ?? 'Administrador') }}
                     </span>
                 </div>
@@ -245,7 +245,7 @@
     <!-- ÁREA PRINCIPAL -->
     <div class="main-wrapper">
         <!-- BARRA SUPERIOR (HEADER) CON BUSCADOR Y SALUDO -->
-        <header class="top-navbar px-3 px-md-4 d-flex align-items-center justify-content-between" style="background: var(--card, #FFFFFF); border-bottom: 1.5px solid var(--peach-soft, #F3B5A0);">
+        <header class="top-navbar px-3 px-md-4 d-flex align-items-center justify-content-between" style="background: var(--card, #FFFFFF); border-bottom: 1.5px solid var(--color-peach, #FED7B8);">
             <div class="d-flex align-items-center gap-3">
                 <button type="button" class="sidebar-toggle-btn top-navbar-toggle-btn" id="sidebarToggleNavbar" aria-label="Mostrar u ocultar menú" aria-expanded="false" aria-controls="sidebar" title="Mostrar menú lateral">
                     <span class="hamburger-box">

@@ -162,39 +162,35 @@
                     <!-- Paleta Oficial Bella Girls (Colores Centralizados) -->
                     <div class="p-2 mb-3 rounded" style="background-color: var(--color-bg-subtle); border: 1px solid var(--color-border);">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <small class="fw-bold text-uppercase" style="font-size: 0.72rem; color: var(--coral-contrast, #D84C38); letter-spacing: 0.5px;">
+                            <small class="fw-bold text-uppercase" style="font-size: 0.72rem; color: var(--color-primary, #C82471); letter-spacing: 0.5px;">
                                 <i class="bi bi-palette-fill me-1"></i> Paleta Oficial Bella Girls (clic para rellenar color):
                             </small>
                             <small class="text-muted" style="font-size: 0.7rem;">Tonos oficiales</small>
                         </div>
                         <div class="d-flex flex-wrap gap-1">
-                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-bold d-flex align-items-center gap-1" style="background-color: var(--peach-coral, #FEA38E); color: var(--wine-dark, #4A1F2A); border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Coral Durazno (#FEA38E)')">
-                                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--coral-contrast, #D84C38); display: inline-block;"></span> Coral Durazno
+                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-bold d-flex align-items-center gap-1" style="background-color: #C82471; color: #FFFFFF; border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Fucsia Acento (#C82471)')">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; display: inline-block;"></span> Fucsia Acento
                             </button>
-                            <button type="button" class="btn btn-sm py-1 px-2 border fw-bold d-flex align-items-center gap-1" style="background-color: var(--cream, #FFDFC3); color: var(--wine-dark, #4A1F2A); border-color: var(--peach-soft, #F3B5A0) !important; border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Crema (#FFDFC3)')">
-                                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--peach-soft, #F3B5A0); display: inline-block;"></span> Crema
+                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-bold d-flex align-items-center gap-1" style="background-color: #DB5F84; color: #FFFFFF; border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Rosa Base (#DB5F84)')">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background: #FED7B8; display: inline-block;"></span> Rosa Base
                             </button>
-                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-semibold d-flex align-items-center gap-1" style="background-color: var(--pink, #FBA2A8); color: var(--wine-dark, #4A1F2A); border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Rosa (#FBA2A8)')">
-                                <span style="width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block;"></span> Rosa
+                            <button type="button" class="btn btn-sm py-1 px-2 border fw-bold d-flex align-items-center gap-1" style="background-color: #FED7B8; color: #4A1F2A; border-color: #D09192 !important; border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Durazno Crema (#FED7B8)')">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background: #C82471; display: inline-block;"></span> Durazno Crema
                             </button>
-                            <button type="button" class="btn btn-sm py-1 px-2 border fw-bold d-flex align-items-center gap-1" style="background-color: var(--ivory, #F6E8D0); color: var(--wine-dark, #4A1F2A); border-color: var(--peach-soft, #F3B5A0) !important; border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Marfil (#F6E8D0)')">
-                                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--cream, #FFDFC3); display: inline-block;"></span> Marfil
+                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-bold d-flex align-items-center gap-1" style="background-color: #D09192; color: #FFFFFF; border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Rosa Suave (#D09192)')">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background: #4A1F2A; display: inline-block;"></span> Rosa Suave
                             </button>
-                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-bold d-flex align-items-center gap-1" style="background-color: var(--peach-soft, #F3B5A0); color: var(--wine-dark, #4A1F2A); border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Durazno Suave (#F3B5A0)')">
-                                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--peach-coral, #FEA38E); display: inline-block;"></span> Durazno Suave
-                            </button>
-                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-semibold text-white d-flex align-items-center gap-1" style="background-color: var(--wine-dark, #4A1F2A); border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Vino Oscuro (#4A1F2A)')">
-                                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--peach-coral, #FEA38E); display: inline-block;"></span> Vino Oscuro
+                            <button type="button" class="btn btn-sm py-1 px-2 border-0 fw-semibold text-white d-flex align-items-center gap-1" style="background-color: #4A1F2A; border-radius: 6px; font-size: 0.74rem;" onclick="asignarColor('Vino Oscuro (#4A1F2A)')">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background: #FED7B8; display: inline-block;"></span> Vino Oscuro
                             </button>
                         </div>
                     </div>
 
                     <datalist id="coloresBoutique">
-                        <option value="Coral Durazno (#FEA38E)"></option>
-                        <option value="Crema (#FFDFC3)"></option>
-                        <option value="Rosa (#FBA2A8)"></option>
-                        <option value="Marfil (#F6E8D0)"></option>
-                        <option value="Durazno Suave (#F3B5A0)"></option>
+                        <option value="Fucsia Acento (#C82471)"></option>
+                        <option value="Rosa Base (#DB5F84)"></option>
+                        <option value="Durazno Crema (#FED7B8)"></option>
+                        <option value="Rosa Suave (#D09192)"></option>
                         <option value="Vino Oscuro (#4A1F2A)"></option>
                         <option value="Negro Clásico"></option>
                         <option value="Blanco Puro"></option>
@@ -215,7 +211,7 @@
                                 </select>
                             </div>
                             <div class="col-4">
-                                <input type="text" name="variantes[0][color]" list="coloresBoutique" class="form-control form-select-sm" placeholder="Color" value="Coral Durazno (#FEA38E)" required>
+                                <input type="text" name="variantes[0][color]" list="coloresBoutique" class="form-control form-select-sm" placeholder="Color" value="Fucsia Acento (#C82471)" required>
                             </div>
                             <div class="col-4">
                                 <div class="input-group input-group-sm">
@@ -243,7 +239,7 @@
                                 </select>
                             </div>
                             <div class="col-4">
-                                <input type="text" name="variantes[1][color]" list="coloresBoutique" class="form-control form-select-sm" placeholder="Color" value="Crema (#FFDFC3)" required>
+                                <input type="text" name="variantes[1][color]" list="coloresBoutique" class="form-control form-select-sm" placeholder="Color" value="Durazno Crema (#FED7B8)" required>
                             </div>
                             <div class="col-4">
                                 <div class="input-group input-group-sm">
@@ -377,7 +373,7 @@
                 </select>
             </div>
             <div class="col-4">
-                <input type="text" name="variantes[${contadorVariantes}][color]" list="coloresBoutique" class="form-control form-select-sm" placeholder="Color" value="Rosa (#FBA2A8)" required>
+                <input type="text" name="variantes[${contadorVariantes}][color]" list="coloresBoutique" class="form-control form-select-sm" placeholder="Color" value="Rosa Suave (#D09192)" required>
             </div>
             <div class="col-4">
                 <div class="input-group input-group-sm">
