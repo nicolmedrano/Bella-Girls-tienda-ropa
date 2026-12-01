@@ -758,10 +758,10 @@ html.sidebar-collapsed .main-wrapper {
 .table thead th,
 .table-light th,
 .table-hover thead tr {
-    background-color: var(--cream, #FFDFC3) !important;
-    color: var(--wine-dark, #4A1F2A) !important;
+    background-color: var(--color-primary) !important;
+    color: var(--color-text-on-primary, #FFFFFF) !important;
     font-weight: 700;
-    border-bottom: 2px solid var(--peach-soft, #F3B5A0) !important;
+    border-bottom: 2px solid var(--color-peach) !important;
     letter-spacing: 0.3px;
     padding: 8px 12px !important;
 }
@@ -847,8 +847,8 @@ html.sidebar-collapsed .main-wrapper {
 }
 
 .badge.bg-dark {
-    background-color: var(--rojo-vino) !important;
-    color: var(--blanco) !important;
+    background-color: var(--color-primary) !important;
+    color: var(--color-text-on-primary, #FFFFFF) !important;
     font-weight: 700;
 }
 

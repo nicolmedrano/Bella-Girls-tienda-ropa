@@ -18,7 +18,7 @@
         font-size: 1rem;
         background: var(--grad-accent);
         color: #ffffff;
-        box-shadow: 0 3px 10px rgba(216, 76, 56, 0.25);
+        box-shadow: 0 3px 10px rgba(200, 36, 113, 0.25);
         flex-shrink: 0;
     }
 
@@ -115,8 +115,8 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        background: rgba(254, 163, 142, 0.12);
-        border: 1px solid var(--peach-soft, #F3B5A0);
+        background: rgba(200, 36, 113, 0.08);
+        border: 1px solid var(--color-peach, #FED7B8);
     }
 
     /* Contenedor del Mapa */
@@ -124,13 +124,13 @@
         height: 240px;
         width: 100%;
         border-radius: 12px;
-        border: 1.5px solid var(--peach-soft, #F3B5A0);
+        border: 1.5px solid var(--color-peach, #FED7B8);
         z-index: 1;
     }
 
     /* Tarjetas de múltiples direcciones */
     .card-direccion-item {
-        border: 1.5px solid var(--peach-soft, #F3B5A0);
+        border: 1.5px solid var(--color-peach, #FED7B8);
         border-radius: 12px;
         padding: 12px;
         background: var(--card, #FFFFFF);
@@ -139,15 +139,15 @@
     }
 
     .card-direccion-item.es-principal {
-        border-color: var(--coral-contrast, #D84C38);
-        background: rgba(254, 163, 142, 0.06);
+        border-color: var(--color-primary, #C82471);
+        background: rgba(200, 36, 113, 0.05);
     }
 
     /* Input con prefijo de teléfono de Bolivia */
     .input-group-phone .input-group-text {
-        background-color: var(--cream, #FFDFC3);
-        border-color: var(--peach-soft, #F3B5A0);
-        color: var(--wine-dark, #4A1F2A);
+        background-color: var(--color-peach, #FED7B8);
+        border-color: var(--color-peach, #FED7B8);
+        color: var(--color-text, #4A1F2A);
         font-weight: 600;
     }
         font-weight: 600;

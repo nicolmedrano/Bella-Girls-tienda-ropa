@@ -805,7 +805,7 @@ a:hover {
 }
 
 /* ==========================================================================
-   12. TABLAS Y ENCABEZADOS (Encabezados fondo --wine en ambos modos)
+   12. TABLAS Y ENCABEZADOS (Paleta Rosa Unificada con Contraste AA)
    ========================================================================== */
 .table-responsive {
     overflow-x: auto !important;
@@ -831,41 +831,50 @@ a:hover {
     color: var(--ink) !important;
 }
 
-/* Encabezados de tabla: Fondo vino en AMBOS modos con texto blanco */
+/* Encabezados de tabla: Fondo rosa primario (#C82471) con texto blanco (contraste 5.32:1 AA) */
+.table:not(.ticket-imprimible table) thead,
+.table:not(.ticket-imprimible table) thead tr,
 .table:not(.ticket-imprimible table) thead th,
-.table:not(.ticket-imprimible table) .table-light th,
-.table:not(.ticket-imprimible table) thead tr {
-    background-color: var(--wine2) !important;
-    color: #FFFFFF !important;
+.table:not(.ticket-imprimible table) .table-light th {
+    background-color: var(--color-primary) !important;
+    --bs-table-bg: var(--color-primary) !important;
+    --bs-table-color: var(--color-text-on-primary, #FFFFFF) !important;
+    color: var(--color-text-on-primary, #FFFFFF) !important;
     font-weight: 700;
-    border-bottom: 2px solid var(--rose) !important;
+    border-bottom: 2px solid var(--color-peach) !important;
+    border-top: none !important;
     letter-spacing: 0.4px;
     padding: var(--table-head-py) var(--table-cell-px) !important;
     font-size: var(--font-table-head) !important;
 }
 
+/* Esquinas superiores redondeadas coherentes con las tarjetas */
+.table:not(.ticket-imprimible table) thead tr:first-child th:first-child {
+    border-top-left-radius: var(--card-border-radius);
+}
+
+.table:not(.ticket-imprimible table) thead tr:first-child th:last-child {
+    border-top-right-radius: var(--card-border-radius);
+}
+
+/* Tooltips de Bootstrap armonizados con la paleta rosa */
+.tooltip .tooltip-inner {
+    background-color: var(--color-primary) !important;
+    color: var(--color-text-on-primary, #FFFFFF) !important;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    box-shadow: 0 4px 12px rgba(74, 31, 42, 0.18);
+}
+
+.tooltip .tooltip-arrow::before {
+    border-top-color: var(--color-primary) !important;
+    border-bottom-color: var(--color-primary) !important;
+}
+
 /* Hover de filas */
-[data-theme="light"] .table-hover tbody tr:hover,
 .table-hover tbody tr:hover {
-    background-color: rgba(255, 223, 195, 0.50) !important;
-}
-
-[data-theme="dark"] .table-hover tbody tr:hover {
-    background-color: rgba(254, 163, 142, 0.15) !important;
-}
-
-[data-theme="dark"] .table-striped tbody tr:nth-of-type(odd) {
-    background-color: rgba(255, 255, 255, 0.02) !important;
-}
-
-/* Harmonización de utilidades Bootstrap */
-[data-theme="dark"] .bg-white {
-    background-color: var(--card) !important;
-    color: var(--ink) !important;
-}
-
-[data-theme="dark"] .text-dark {
-    color: var(--ink) !important;
+    background-color: rgba(254, 215, 184, 0.40) !important;
 }
 
 /* ==========================================================================

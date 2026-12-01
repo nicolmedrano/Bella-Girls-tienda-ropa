@@ -55,8 +55,8 @@
     }
 
     .kpi-icon-box.wine {
-        background: rgba(74, 31, 42, 0.12);
-        color: var(--wine-dark, #4A1F2A);
+        background: rgba(200, 36, 113, 0.12);
+        color: var(--color-primary, #C82471);
     }
 
     .kpi-value {
@@ -138,11 +138,7 @@
         gap: 8px;
         font-size: 0.80rem;
         font-weight: 600;
-        color: var(--wine-dark, #4A1F2A);
-    }
-
-    [data-theme="dark"] .channel-legend-item {
-        color: #FFDFC3;
+        color: var(--color-text, #4A1F2A);
     }
 
     .channel-legend-dot {
@@ -388,7 +384,7 @@
                 <div class="table-responsive">
                     <table class="table table-sm table-hover align-middle mb-0">
                         <thead>
-                            <tr class="text-muted" style="font-size: 0.78rem;">
+                            <tr style="font-size: 0.78rem;">
                                 <th>Prenda</th>
                                 <th>Talla / Color</th>
                                 <th class="text-center">Stock</th>
@@ -443,7 +439,7 @@
                 <div class="table-responsive">
                     <table class="table table-sm table-hover align-middle mb-0">
                         <thead>
-                            <tr class="text-muted" style="font-size: 0.78rem;">
+                            <tr style="font-size: 0.78rem;">
                                 <th>Factura</th>
                                 <th>Cliente</th>
                                 <th class="text-end">Monto</th>
@@ -544,8 +540,8 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: COLOR_WINE,
-                            titleColor: '#FFDFC3',
+                            backgroundColor: COLOR_PRIMARY,
+                            titleColor: COLOR_PEACH,
                             bodyColor: '#FFFFFF',
                             padding: 10,
                             borderRadius: 10,
@@ -609,8 +605,8 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: COLOR_WINE,
-                            titleColor: '#FFDFC3',
+                            backgroundColor: COLOR_PRIMARY,
+                            titleColor: COLOR_PEACH,
                             bodyColor: '#FFFFFF',
                             padding: 10,
                             borderRadius: 10,
