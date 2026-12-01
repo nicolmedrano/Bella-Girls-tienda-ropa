@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 
 class CategoriaController extends Controller
 {
@@ -20,7 +19,7 @@ class CategoriaController extends Controller
     }
 
     /**
-     * Listado con buscador, conteo de productos y filtros
+     * Listado con buscador, conteo de productos, filtros y ordenamiento
      */
     public function index(Request $request)
     {
@@ -41,9 +40,24 @@ class CategoriaController extends Controller
             $query->where('estado', $estado);
         }
 
-        $categorias = $query->orderBy('nombre', 'asc')->paginate(10)->withQueryString();
+        $sort = $request->get('sort', 'nombre');
+        $dir = strtolower((string) $request->get('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+        if (!in_array($sort, ['nombre', 'productos'], true)) {
+            $sort = 'nombre';
+        }
 
-        return view('categorias.index', compact('categorias'));
+        $orderColumn = $sort === 'productos' ? 'productos_count' : 'nombre';
+
+        $categorias = $query->orderBy($orderColumn, $dir)
+            ->when($sort !== 'nombre', fn ($q) => $q->orderBy('nombre', 'asc'))
+            ->paginate(10)
+            ->withQueryString();
+
+        $nombresExistentes = Categoria::select('id_categoria', 'nombre')
+            ->orderBy('nombre')
+            ->get();
+
+        return view('categorias.index', compact('categorias', 'sort', 'dir', 'nombresExistentes'));
     }
 
     /**
@@ -53,13 +67,27 @@ class CategoriaController extends Controller
     {
         $this->autorizarAdmin();
 
+        $request->merge([
+            'nombre' => trim((string) $request->input('nombre')),
+            'descripcion' => $request->filled('descripcion') ? trim((string) $request->input('descripcion')) : null,
+        ]);
+
         $data = $request->validate([
-            'nombre' => 'required|string|max:100|unique:categorias,nombre',
+            'nombre' => [
+                'required',
+                'string',
+                'max:100',
+                function ($attribute, $value, $fail) {
+                    $normalizado = mb_strtolower(trim((string) $value), 'UTF-8');
+                    if ($normalizado !== '' && Categoria::whereRaw('LOWER(TRIM(nombre)) = ?', [$normalizado])->exists()) {
+                        $fail('Ya existe una categoría registrada con ese nombre.');
+                    }
+                },
+            ],
             'descripcion' => 'nullable|string|max:500',
             'usa_talla' => 'nullable|boolean',
         ], [
             'nombre.required' => 'El nombre de la categoría es obligatorio.',
-            'nombre.unique' => 'Ya existe una categoría registrada con este nombre.',
             'nombre.max' => 'El nombre no debe superar los 100 caracteres.',
             'descripcion.max' => 'La descripción no debe exceder los 500 caracteres.',
         ]);
@@ -80,25 +108,39 @@ class CategoriaController extends Controller
     {
         $this->autorizarAdmin();
 
+        $request->merge([
+            'nombre' => trim((string) $request->input('nombre')),
+            'descripcion' => $request->filled('descripcion') ? trim((string) $request->input('descripcion')) : null,
+        ]);
+
         $data = $request->validate([
             'nombre' => [
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('categorias', 'nombre')->ignore($categoria->id_categoria, 'id_categoria'),
+                function ($attribute, $value, $fail) use ($categoria) {
+                    $normalizado = mb_strtolower(trim((string) $value), 'UTF-8');
+                    if (
+                        $normalizado !== '' &&
+                        Categoria::whereRaw('LOWER(TRIM(nombre)) = ?', [$normalizado])
+                            ->where('id_categoria', '!=', $categoria->id_categoria)
+                            ->exists()
+                    ) {
+                        $fail('Ya existe otra categoría registrada con ese nombre.');
+                    }
+                },
             ],
             'descripcion' => 'nullable|string|max:500',
             'usa_talla' => 'nullable|boolean',
             'estado' => 'nullable|boolean',
         ], [
             'nombre.required' => 'El nombre de la categoría es obligatorio.',
-            'nombre.unique' => 'Ya existe otra categoría registrada con este nombre.',
             'nombre.max' => 'El nombre no debe superar los 100 caracteres.',
             'descripcion.max' => 'La descripción no debe exceder los 500 caracteres.',
         ]);
 
         $data['usa_talla'] = $request->boolean('usa_talla');
-        $data['estado'] = $request->boolean('estado', true);
+        $data['estado'] = $request->boolean('estado');
 
         $categoria->update($data);
 
