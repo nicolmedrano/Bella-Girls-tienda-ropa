@@ -16,3 +16,5 @@ bootstrap/cache/*.php
 !bootstrap/cache/.gitignore
 .phpunit.result.cache
 *.sql
+/storage/app/public/productos/*
+!/storage/app/public/productos/.gitignore
