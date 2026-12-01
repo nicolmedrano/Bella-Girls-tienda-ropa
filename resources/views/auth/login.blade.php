@@ -4,21 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar Sesión - Bella Girls Boutique</title>
-    <!-- Script Anti-Parpadeo de Tema -->
-    <script>
-        (function() {
-            try {
-                var stored = localStorage.getItem('bg-theme');
-                var theme = stored;
-                if (!theme || (theme !== 'light' && theme !== 'dark')) {
-                    theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-                }
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
     <!-- Bootstrap 5.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
@@ -31,20 +16,20 @@
     
     <style>
         /* =====================================================================
-           TEMA SAKURA & GLASSMORPHISM (Paleta Durazno, Crema, Rosa y Marfil)
+           TEMA SAKURA & GLASSMORPHISM (Sistema Unificado Bella Girls)
            ===================================================================== */
         :root {
-            --peach-coral:  #FEA38E;
-            --cream:        #FFDFC3;
-            --pink:         #FBA2A8;
-            --ivory:        #F6E8D0;
-            --peach-soft:   #F3B5A0;
-            --wine-dark:    #4A1F2A;
-            --coral-btn:    #D84C38;
-            --coral-hover:  #BF3B28;
-            --grad-sakura:  linear-gradient(135deg, #FFDFC3 0%, #F3B5A0 35%, #FEA38E 70%, #FBA2A8 100%);
-            --grad-coral:   linear-gradient(135deg, #FEA38E 0%, #D84C38 100%);
-            --grad-coral-hover: linear-gradient(135deg, #D84C38 0%, #BF3B28 100%);
+            --grad-base:         linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
+            --grad-accent:       linear-gradient(135deg, #D09192 0%, #C82471 100%);
+            --grad-accent-hover: linear-gradient(135deg, #C82471 0%, #9B1B56 100%);
+
+            --color-primary:      #C82471;
+            --color-primary-soft: #DB5F84;
+            --color-peach:        #FED7B8;
+            --color-rose-soft:    #D09192;
+            --color-surface:      #FFFFFF;
+            --color-text:         #4A1F2A;
+            --wine-dark:          #4A1F2A;
         }
 
         * {
@@ -53,7 +38,7 @@
 
         body.login-sakura-body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background: var(--grad-sakura);
+            background: var(--grad-base);
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -62,10 +47,10 @@
             margin: 0;
             position: relative;
             overflow-x: hidden;
-            color: var(--wine-dark);
+            color: var(--color-text);
         }
 
-        /* Formas Orgánicas Decorativas en Fondo (Estilo Sakura / Pétalos sin Copyright) */
+        /* Formas Orgánicas Decorativas en Fondo (Paleta Oficial Unificada) */
         .sakura-bg-shape {
             position: absolute;
             border-radius: 50%;
@@ -79,7 +64,7 @@
         .shape-1 {
             width: 380px;
             height: 380px;
-            background: radial-gradient(circle, #FBA2A8 0%, #FEA38E 100%);
+            background: radial-gradient(circle, #D09192 0%, #C82471 100%);
             top: -60px;
             left: -80px;
         }
@@ -87,7 +72,7 @@
         .shape-2 {
             width: 440px;
             height: 440px;
-            background: radial-gradient(circle, #FFDFC3 0%, #F3B5A0 100%);
+            background: radial-gradient(circle, #FED7B8 0%, #DB5F84 100%);
             bottom: -90px;
             right: -90px;
             animation-duration: 22s;
@@ -96,7 +81,7 @@
         .shape-3 {
             width: 260px;
             height: 260px;
-            background: radial-gradient(circle, #FFFFFF 0%, #FBA2A8 80%);
+            background: radial-gradient(circle, #FFFFFF 0%, #D09192 80%);
             top: 40%;
             left: 75%;
             filter: blur(40px);
@@ -126,27 +111,18 @@
 
         /* TARJETA GLASSMORPHISM CENTRAL */
         .glass-card-login {
-            background: rgba(255, 255, 255, 0.76);
+            background: rgba(255, 255, 255, 0.82);
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
-            border: 1.5px solid rgba(255, 255, 255, 0.88);
+            border: 1.5px solid rgba(255, 255, 255, 0.90);
             border-radius: 30px;
-            box-shadow: 0 25px 60px rgba(74, 31, 42, 0.14), 0 6px 20px rgba(254, 163, 142, 0.22);
+            box-shadow: 0 25px 60px rgba(74, 31, 42, 0.16), 0 6px 20px rgba(200, 36, 113, 0.20);
             width: 100%;
             max-width: 440px;
             padding: 38px 34px 30px 34px;
             position: relative;
             z-index: 1;
             transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        [data-theme="dark"] .glass-card-login {
-            background: rgba(43, 20, 30, 0.80);
-            backdrop-filter: blur(26px);
-            -webkit-backdrop-filter: blur(26px);
-            border: 1.5px solid rgba(243, 181, 160, 0.25);
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.50);
-            color: #FFDFC3;
         }
 
         /* Encabezado */
@@ -157,8 +133,8 @@
             border-radius: 50%;
             padding: 4px;
             background: #FFFFFF;
-            border: 2px solid var(--peach-coral);
-            box-shadow: 0 6px 16px rgba(254, 163, 142, 0.35);
+            border: 2px solid var(--color-peach);
+            box-shadow: 0 6px 16px rgba(200, 36, 113, 0.25);
             transition: transform 0.3s ease;
         }
 
@@ -168,25 +144,17 @@
 
         .login-title {
             font-family: 'Playfair Display', Georgia, serif;
-            color: var(--wine-dark);
+            color: var(--color-text);
             font-size: 1.85rem;
             font-weight: 700;
             margin: 12px 0 3px 0;
         }
 
-        [data-theme="dark"] .login-title {
-            color: #FFDFC3;
-        }
-
         .login-subtitle {
-            color: var(--muted, #7D5863);
+            color: var(--muted, #8A606E);
             font-size: 0.88rem;
             font-weight: 400;
             margin-bottom: 24px;
-        }
-
-        [data-theme="dark"] .login-subtitle {
-            color: #F3B5A0;
         }
 
         /* INPUTS CON ESTILO DE LÍNEA INFERIOR (REFERENCIA IMAGEN 1) */
@@ -202,12 +170,8 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            color: var(--wine-dark);
+            color: var(--color-text);
             margin-bottom: 4px;
-        }
-
-        [data-theme="dark"] .bottom-line-group .input-label {
-            color: #F3B5A0;
         }
 
         .bottom-line-wrapper {
@@ -220,7 +184,7 @@
             position: absolute;
             left: 2px;
             font-size: 1.15rem;
-            color: var(--peach-coral);
+            color: var(--color-primary);
             transition: color 0.25s ease;
             pointer-events: none;
         }
@@ -229,28 +193,23 @@
             width: 100%;
             background: transparent !important;
             border: none;
-            border-bottom: 2px solid var(--peach-soft);
+            border-bottom: 2px solid var(--color-rose-soft);
             border-radius: 0;
             padding: 9px 34px 9px 30px;
             font-size: 0.95rem;
             font-weight: 500;
-            color: var(--wine-dark);
+            color: var(--color-text);
             outline: none;
             transition: all 0.25s ease;
         }
 
-        [data-theme="dark"] .form-control-bottom-line {
-            color: #FFDFC3;
-            border-bottom-color: rgba(243, 181, 160, 0.35);
-        }
-
         .form-control-bottom-line:focus {
-            border-bottom-color: var(--coral-btn);
-            box-shadow: 0 2px 0 0 var(--coral-btn);
+            border-bottom-color: var(--color-primary);
+            box-shadow: 0 2px 0 0 var(--color-primary);
         }
 
         .form-control-bottom-line:focus ~ .input-icon-left {
-            color: var(--coral-btn);
+            color: var(--color-primary);
         }
 
         .toggle-password-btn {
@@ -258,7 +217,7 @@
             right: 2px;
             background: none;
             border: none;
-            color: var(--peach-soft);
+            color: var(--color-rose-soft);
             font-size: 1.1rem;
             padding: 0;
             cursor: pointer;
@@ -266,7 +225,7 @@
         }
 
         .toggle-password-btn:hover {
-            color: var(--coral-btn);
+            color: var(--color-primary);
         }
 
         /* Error bajo el campo */
@@ -282,42 +241,38 @@
 
         /* Checkbox y Olvidaste tu contraseña */
         .form-check-input {
-            border-color: var(--peach-soft);
+            border-color: var(--color-rose-soft);
             cursor: pointer;
         }
 
         .form-check-input:checked {
-            background-color: var(--coral-btn);
-            border-color: var(--coral-btn);
+            background-color: var(--color-primary);
+            border-color: var(--color-primary);
         }
 
         .form-check-label {
             font-size: 0.85rem;
-            color: var(--wine-dark);
+            color: var(--color-text);
             cursor: pointer;
             user-select: none;
-        }
-
-        [data-theme="dark"] .form-check-label {
-            color: #FFDFC3;
         }
 
         .forgot-link {
             font-size: 0.83rem;
             font-weight: 600;
-            color: var(--coral-btn);
+            color: var(--color-primary);
             text-decoration: none;
             transition: color 0.2s ease;
         }
 
         .forgot-link:hover {
-            color: var(--coral-hover);
+            color: #9B1B56;
             text-decoration: underline;
         }
 
-        /* BOTÓN PRINCIPAL REDONDEADO CON EL CORAL */
+        /* BOTÓN PRINCIPAL REDONDEADO CON EL DEGRADADO ACENTO (#D09192 → #C82471) */
         .btn-sakura-login {
-            background: var(--grad-coral);
+            background: var(--grad-accent);
             color: #FFFFFF !important;
             border: none;
             border-radius: 50px;
@@ -325,7 +280,7 @@
             font-size: 0.95rem;
             font-weight: 700;
             letter-spacing: 0.3px;
-            box-shadow: 0 6px 18px rgba(216, 76, 56, 0.35);
+            box-shadow: 0 6px 18px rgba(200, 36, 113, 0.35);
             transition: all 0.25s ease;
             width: 100%;
             display: inline-flex;
@@ -336,9 +291,9 @@
         }
 
         .btn-sakura-login:hover {
-            background: var(--grad-coral-hover);
+            background: var(--grad-accent-hover);
             transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(216, 76, 56, 0.45);
+            box-shadow: 0 8px 24px rgba(200, 36, 113, 0.45);
             color: #FFFFFF;
         }
 
@@ -357,7 +312,7 @@
             display: flex;
             align-items: center;
             margin: 24px 0 14px 0;
-            color: var(--muted, #7D5863);
+            color: var(--muted, #8A606E);
             font-size: 0.72rem;
             font-weight: 700;
             letter-spacing: 0.8px;
@@ -369,7 +324,7 @@
             content: '';
             flex: 1;
             height: 1px;
-            background: var(--peach-soft);
+            background: var(--color-rose-soft);
             opacity: 0.6;
         }
 
@@ -378,13 +333,13 @@
         }
 
         .btn-pill-role {
-            background: rgba(255, 255, 255, 0.6);
-            border: 1.5px solid var(--peach-soft);
+            background: rgba(255, 255, 255, 0.65);
+            border: 1.5px solid var(--color-rose-soft);
             border-radius: 50px;
             padding: 8px 14px;
             font-size: 0.82rem;
             font-weight: 600;
-            color: var(--wine-dark);
+            color: var(--color-text);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -394,50 +349,11 @@
             cursor: pointer;
         }
 
-        [data-theme="dark"] .btn-pill-role {
-            background: rgba(43, 20, 30, 0.6);
-            color: #FFDFC3;
-            border-color: rgba(243, 181, 160, 0.3);
-        }
-
         .btn-pill-role:hover {
-            border-color: var(--coral-btn);
+            border-color: var(--color-primary);
             background: #FFFFFF;
             transform: translateY(-1px);
-            box-shadow: 0 4px 10px rgba(216, 76, 56, 0.15);
-        }
-
-        /* Botón de tema flotante */
-        .theme-toggle-floating {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.75);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.85);
-            color: var(--wine-dark);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.15rem;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(74, 31, 42, 0.1);
-            transition: all 0.2s ease;
-            z-index: 99;
-        }
-
-        .theme-toggle-floating:hover {
-            transform: scale(1.08);
-            color: var(--coral-btn);
-        }
-
-        [data-theme="dark"] .theme-toggle-floating {
-            background: rgba(43, 20, 30, 0.8);
-            border-color: rgba(243, 181, 160, 0.25);
-            color: #FFDFC3;
+            box-shadow: 0 4px 10px rgba(200, 36, 113, 0.18);
         }
 
         /* Responsive móvil */
@@ -462,23 +378,17 @@
     <!-- Ilustración SVG botánica / sakura de fondo sin derechos de autor -->
     <svg class="floral-backdrop-svg" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M250 50C265 140 340 160 410 180C330 210 320 280 320 370C270 300 210 320 150 400C160 310 100 270 40 250C120 220 150 160 170 80C190 150 240 180 250 50Z" fill="url(#gradFloral)" />
-        <circle cx="110" cy="120" r="35" fill="#FEA38E" fill-opacity="0.3"/>
-        <circle cx="390" cy="340" r="45" fill="#FBA2A8" fill-opacity="0.3"/>
-        <circle cx="370" cy="110" r="28" fill="#FFDFC3" fill-opacity="0.4"/>
+        <circle cx="110" cy="120" r="35" fill="#DB5F84" fill-opacity="0.3"/>
+        <circle cx="390" cy="340" r="45" fill="#C82471" fill-opacity="0.25"/>
+        <circle cx="370" cy="110" r="28" fill="#FED7B8" fill-opacity="0.4"/>
         <defs>
             <linearGradient id="gradFloral" x1="40" y1="50" x2="410" y2="400" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#FFDFC3" stop-opacity="0.6"/>
-                <stop offset="0.5" stop-color="#FEA38E" stop-opacity="0.4"/>
-                <stop offset="1" stop-color="#FBA2A8" stop-opacity="0.5"/>
+                <stop stop-color="#FED7B8" stop-opacity="0.6"/>
+                <stop offset="0.5" stop-color="#D09192" stop-opacity="0.4"/>
+                <stop offset="1" stop-color="#DB5F84" stop-opacity="0.5"/>
             </linearGradient>
         </defs>
     </svg>
-
-    <!-- Botón Flotante para Alternar Modo Claro / Nocturno -->
-    <button type="button" class="theme-toggle-floating theme-toggle-btn" aria-label="Cambiar tema" title="Cambiar tema">
-        <i class="bi bi-sun-fill theme-icon-sun"></i>
-        <i class="bi bi-moon-stars-fill theme-icon-moon"></i>
-    </button>
 
     <!-- TARJETA CENTRAL GLASSMORPHISM -->
     <div class="glass-card-login text-center">
