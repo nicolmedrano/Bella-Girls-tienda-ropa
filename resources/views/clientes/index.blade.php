@@ -209,10 +209,7 @@
     <!-- ENCABEZADO Y ACCIONES PRINCIPALES -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge badge-module px-2 py-1"><i class="bi bi-person-heart me-1"></i> Clientes</span>
-                <h2 class="font-serif fw-bold m-0 page-title" style="color: var(--color-text-dark);">Gestión Integral de Clientes</h2>
-            </div>
+            <h2 class="font-serif fw-bold mb-1 page-title" style="color: var(--color-text-dark);">Gestión Integral de Clientes</h2>
             <p class="page-subtitle text-muted m-0">
                 Directorio comercial optimizado para entregas a domicilio y atención personalizada por WhatsApp y Redes en Bolivia.
             </p>

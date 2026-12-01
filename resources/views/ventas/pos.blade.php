@@ -7,10 +7,7 @@
     <!-- Encabezado de Venta POS -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
         <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge badge-module px-2 py-1" style="font-size: 0.72rem;">Venta (POS)</span>
-                <h2 class="font-serif fw-bold m-0" style="color: var(--color-text-dark);">Punto de Venta (POS)</h2>
-            </div>
+            <h2 class="font-serif fw-bold mb-1" style="color: var(--color-text-dark);">Punto de Venta (POS)</h2>
             <p class="text-muted m-0 small">Seleccione las prendas y variantes disponibles para emitir la factura y procesar el cobro.</p>
         </div>
         <div>
