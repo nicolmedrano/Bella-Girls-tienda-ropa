@@ -316,118 +316,22 @@ small, .small {
 
 /* Enlaces */
 a {
-    color: var(--rose);
+    color: var(--color-primary);
     text-decoration: none;
     transition: color 0.2s ease;
 }
 
 a:hover {
-    color: var(--pink);
+    color: var(--color-primary-soft);
 }
 
 /* ==========================================================================
-   7. BOTÓN DE MODO CLARO / NOCTURNO
-   ========================================================================== */
-.theme-toggle-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 1.15rem;
-    line-height: 1;
-    border: 1.5px solid var(--gold);
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform 0.2s ease, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.2s ease;
-}
-
-.theme-toggle-btn:hover {
-    transform: scale(1.08);
-}
-
-.theme-toggle-btn:focus-visible {
-    outline: 2px solid var(--gold) !important;
-    outline-offset: 3px !important;
-    box-shadow: 0 0 0 4px rgba(252, 219, 114, 0.35) !important;
-}
-
-.theme-toggle-btn:active {
-    transform: scale(0.95);
-}
-
-/* Control de íconos según tema activo */
-[data-theme="light"] .theme-icon-sun {
-    display: inline-block;
-}
-[data-theme="light"] .theme-icon-moon {
-    display: none;
-}
-[data-theme="dark"] .theme-icon-sun {
-    display: none;
-}
-[data-theme="dark"] .theme-icon-moon {
-    display: inline-block;
-}
-
-/* Fallback de íconos si prefers-color-scheme es dark y no hay data-theme */
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .theme-icon-sun {
-        display: none;
-    }
-    :root:not([data-theme="light"]) .theme-icon-moon {
-        display: inline-block;
-    }
-}
-
-/* Botón en Pantalla de Login */
-.theme-toggle-login {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    z-index: 1050;
-    background: rgba(255, 255, 255, 0.85);
-    color: var(--wine2);
-    box-shadow: 0 4px 14px var(--shadow);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-
-[data-theme="dark"] .theme-toggle-login {
-    background: rgba(42, 14, 26, 0.85);
-    color: var(--gold);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-}
-
-/* Botón en Barra Superior del Panel */
-.theme-toggle-panel {
-    background: rgba(255, 255, 255, 0.20);
-    color: var(--gold-champagne);
-    border-color: var(--gold);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-}
-
-.theme-toggle-panel:hover {
-    background: rgba(255, 255, 255, 0.35);
-    color: #FFFFFF;
-}
-
-[data-theme="dark"] .theme-toggle-panel {
-    background: rgba(0, 0, 0, 0.28);
-    color: var(--gold);
-}
-
-/* ==========================================================================
-   8. BARRA SUPERIOR (HEADER) - Se mantiene constante en ambos modos
+   7. BARRA SUPERIOR (HEADER) - Sistema Unificado
    ========================================================================== */
 .top-navbar {
     height: var(--top-navbar-height) !important;
     background: var(--card, #FFFFFF) !important;
-    border-bottom: 1.5px solid var(--peach-soft, #F3B5A0) !important;
+    border-bottom: 1.5px solid var(--color-peach, #FED7B8) !important;
     padding: 0 18px;
     display: flex;
     align-items: center;
@@ -439,13 +343,6 @@ a:hover {
     color: var(--ink, #4A1F2A) !important;
 }
 
-[data-theme="dark"] .top-navbar {
-    background: #2B141E !important;
-    border-bottom: 1px solid #4E2533 !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.40);
-    color: #FFDFC3 !important;
-}
-
 .top-navbar .navbar-brand-text,
 .top-navbar strong {
     color: var(--ink, #4A1F2A) !important;
@@ -453,18 +350,9 @@ a:hover {
     font-size: 0.88rem;
 }
 
-[data-theme="dark"] .top-navbar .navbar-brand-text,
-[data-theme="dark"] .top-navbar strong {
-    color: #FFDFC3 !important;
-}
-
 .top-navbar .navbar-subtext {
-    color: var(--muted, #7D5863) !important;
+    color: var(--muted, #8A606E) !important;
     font-size: 0.88rem;
-}
-
-[data-theme="dark"] .top-navbar .navbar-subtext {
-    color: #D9B3C0 !important;
 }
 
 /* ==========================================================================
@@ -500,17 +388,8 @@ a:hover {
 }
 
 .sidebar-toggle-btn:focus-visible {
-    outline: 2px solid var(--coral-contrast, #D84C38) !important;
+    outline: 2px solid var(--color-primary, #C82471) !important;
     outline-offset: 2px !important;
-}
-
-[data-theme="dark"] .sidebar-toggle-btn {
-    background: #3D1722;
-    border-color: #4E2533;
-}
-
-[data-theme="dark"] .sidebar-toggle-btn:focus-visible {
-    outline-color: #FEA38E !important;
 }
 
 /* Icono: 3 rayas horizontales de 20px x 2.5px con 5px de separación */
@@ -527,43 +406,30 @@ a:hover {
 .hamburger-line {
     width: 20px;
     height: 2.5px;
-    background-color: var(--coral-contrast, #D84C38);
+    background-color: var(--color-primary, #C82471);
     border-radius: 2px;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease, background-color 0.25s ease;
     display: block;
 }
 
-[data-theme="dark"] .hamburger-line {
-    background-color: var(--peach-coral, #FEA38E);
-}
-
 /* Botón en la Barra Superior */
 .top-navbar .sidebar-toggle-btn {
-    background: rgba(254, 163, 142, 0.15);
-    border: 1px solid var(--peach-soft, #F3B5A0);
+    background: rgba(219, 95, 132, 0.15);
+    border: 1px solid var(--color-peach, #FED7B8);
 }
 
 .top-navbar .sidebar-toggle-btn .hamburger-line {
-    background-color: var(--coral-contrast, #D84C38);
-}
-
-[data-theme="dark"] .top-navbar .sidebar-toggle-btn {
-    background: #3D1722;
-    border-color: #4E2533;
-}
-
-[data-theme="dark"] .top-navbar .sidebar-toggle-btn .hamburger-line {
-    background-color: var(--peach-coral, #FEA38E);
+    background-color: var(--color-primary, #C82471);
 }
 
 .top-navbar .sidebar-toggle-btn:hover {
-    background: rgba(254, 163, 142, 0.28);
-    border-color: var(--coral-contrast, #D84C38);
+    background: rgba(219, 95, 132, 0.28);
+    border-color: var(--color-primary, #C82471);
     box-shadow: 0 3px 10px rgba(74, 31, 42, 0.12);
 }
 
 .top-navbar .sidebar-toggle-btn:focus-visible {
-    outline-color: var(--coral-contrast, #D84C38) !important;
+    outline-color: var(--color-primary, #C82471) !important;
 }
 
 /* Animación a X en móvil cuando el sidebar está abierto */
@@ -648,16 +514,6 @@ a:hover {
     line-height: 1.1;
     margin: 0;
     transition: color 0.25s ease;
-}
-
-[data-theme="dark"] .sidebar-brand-title {
-    color: var(--peach-coral, #FEA38E) !important;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .sidebar-brand-title {
-        color: var(--peach-coral, #FEA38E) !important;
-    }
 }
 
 /* Títulos de sección ("MÓDULOS PRINCIPALES", "OPERACIONES AUXILIARES") */
@@ -1272,100 +1128,13 @@ a:hover {
 }
 
 /* ==========================================================================
-   16. LOGIN EN MODO NOCTURNO
-   ========================================================================== */
-[data-theme="dark"] body.login-body {
-    background: radial-gradient(circle at top right, #3D1722 0%, #2B141E 45%, #1D0B12 100%) !important;
-    color: var(--ink) !important;
-}
-
-[data-theme="dark"] .card-login {
-    background-color: var(--card) !important;
-    border-color: var(--line) !important;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
-}
-
-[data-theme="dark"] .card-login-header {
-    background: linear-gradient(180deg, var(--card) 0%, rgba(74, 26, 44, 0.35) 100%) !important;
-    border-bottom-color: var(--line) !important;
-}
-
-[data-theme="dark"] .card-login-footer {
-    background-color: var(--card) !important;
-    border-top-color: var(--line) !important;
-    color: var(--muted) !important;
-}
-
-[data-theme="dark"] .profile-card {
-    background-color: var(--card) !important;
-    border-color: var(--line) !important;
-}
-
-[data-theme="dark"] .profile-card:hover {
-    border-color: var(--rose) !important;
-    background-color: var(--input-icon-bg) !important;
-}
-
-[data-theme="dark"] .profile-card.active {
-    background-color: var(--input-icon-bg) !important;
-    border-color: var(--rose) !important;
-}
-
-[data-theme="dark"] .profile-card-name {
-    color: var(--ink) !important;
-}
-
-[data-theme="dark"] .profile-card-role {
-    color: var(--muted) !important;
-}
-
-[data-theme="dark"] .quick-switch-section {
-    border-top-color: var(--line) !important;
-}
-
-[data-theme="dark"] .quick-switch-title {
-    color: var(--gold) !important;
-}
-
-/* ==========================================================================
-   17. PUNTO DE VENTA (POS) EN MODO NOCTURNO
-   ========================================================================== */
-[data-theme="dark"] #listaCarrito {
-    background-color: rgba(74, 26, 44, 0.25) !important;
-    border-color: var(--line) !important;
-}
-
-[data-theme="dark"] .cart-item-card,
-[data-theme="dark"] #listaCarrito > div {
-    background-color: var(--card) !important;
-    border-color: var(--line) !important;
-    color: var(--ink) !important;
-}
-
-[data-theme="dark"] .cart-item-card div,
-[data-theme="dark"] #listaCarrito div {
-    color: var(--ink);
-}
-
-[data-theme="dark"] .cart-item-card small,
-[data-theme="dark"] #listaCarrito small {
-    color: var(--muted) !important;
-}
-
-/* ==========================================================================
-   18. TICKET DE VENTA (COMPROBANTE TÉRMICO)
+   16. TICKET DE VENTA (COMPROBANTE TÉRMICO)
    ========================================================================== */
 .ticket-imprimible {
     font-size: 0.79rem !important;
     background-color: var(--card) !important;
     color: var(--ink) !important;
     border: 1.5px dashed var(--line) !important;
-}
-
-[data-theme="dark"] .ticket-imprimible {
-    background-color: var(--card) !important;
-    color: var(--ink) !important;
-    border-color: var(--line) !important;
 }
 
 .ticket-imprimible h5 {
@@ -1391,8 +1160,6 @@ a:hover {
 /* Impresión: Forzar modo claro 100% blanco y negro para rollo térmico */
 @media print {
     :root,
-    [data-theme="dark"],
-    [data-theme="light"],
     html, body {
         color-scheme: light !important;
         background-color: #FFFFFF !important;
@@ -1585,10 +1352,6 @@ a:hover {
 
     .sidebar-backdrop.show {
         display: block;
-    }
-
-    [data-theme="dark"] .sidebar-backdrop {
-        background: rgba(0, 0, 0, 0.70) !important;
     }
 }
 

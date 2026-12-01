@@ -4,22 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Bella Girls') - Boutique & Gestión</title>
-    <!-- Script Anti-Parpadeo de Tema y Sidebar -->
+    <!-- Script Estado del Sidebar en Escritorio -->
     <script>
         (function() {
-            // Tema Claro / Nocturno
-            try {
-                var storedTheme = localStorage.getItem('bg-theme');
-                var theme = storedTheme;
-                if (!theme || (theme !== 'light' && theme !== 'dark')) {
-                    theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-                }
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-
-            // Estado Colapsado del Sidebar en Escritorio
             try {
                 var storedSidebar = localStorage.getItem('bg-sidebar');
                 if (storedSidebar === 'collapsed' && window.innerWidth >= 992) {
@@ -277,17 +264,11 @@
                     <i class="bi bi-bell"></i>
                     <span class="notification-indicator-badge"></span>
                 </a>
-
-                <!-- Selector de Tema (Claro / Nocturno) -->
-                <button type="button" class="theme-toggle-btn theme-toggle-panel" aria-label="Cambiar tema" title="Cambiar tema">
-                    <i class="bi bi-sun-fill theme-icon-sun"></i>
-                    <i class="bi bi-moon-stars-fill theme-icon-moon"></i>
-                </button>
             </div>
         </header>
 
         <!-- CONTENIDO PRINCIPAL -->
-        <main class="content-area p-3 p-md-4" style="background-color: var(--ivory, #F6E8D0);">
+        <main class="content-area p-3 p-md-4">
             <!-- Mensajes de Notificación -->
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert" style="background: var(--okbg, #E2F5E9); color: var(--ok, #2E7D52); border-left: 4px solid var(--ok, #2E7D52) !important;">

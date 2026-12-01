@@ -63,13 +63,9 @@
         font-family: 'Playfair Display', Georgia, serif;
         font-size: 1.85rem;
         font-weight: 700;
-        color: var(--wine-dark, #4A1F2A);
+        color: var(--color-text, #4A1F2A);
         margin: 6px 0 2px 0;
         line-height: 1.15;
-    }
-
-    [data-theme="dark"] .kpi-value {
-        color: #FFDFC3;
     }
 
     .kpi-label {
@@ -93,12 +89,8 @@
         font-family: 'Playfair Display', Georgia, serif;
         font-size: 1.15rem;
         font-weight: 700;
-        color: var(--wine-dark, #4A1F2A);
+        color: var(--color-text, #4A1F2A);
         margin: 0;
-    }
-
-    [data-theme="dark"] .chart-card-title {
-        color: #FFDFC3;
     }
 
     .chart-card-subtitle {

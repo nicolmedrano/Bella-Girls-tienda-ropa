@@ -1,112 +1,9 @@
-// Bella Girls - Scripts de interacción, Tema Oficial (Claro / Nocturno) y Sidebar Hamburguesa
+// Bella Girls - Scripts de interacción y Sidebar Hamburguesa
 
-const THEME_STORAGE_KEY = 'bg-theme';
 const SIDEBAR_STORAGE_KEY = 'bg-sidebar';
 
 /* ==========================================================================
-   1. GESTIÓN DE TEMA (CLARO / NOCTURNO)
-   ========================================================================== */
-
-/**
- * Obtiene el tema guardado en localStorage de forma segura.
- */
-function getStoredTheme() {
-    try {
-        return localStorage.getItem(THEME_STORAGE_KEY);
-    } catch (e) {
-        return null;
-    }
-}
-
-/**
- * Guarda el tema en localStorage de forma segura.
- */
-function setStoredTheme(theme) {
-    try {
-        localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch (e) {
-        // En caso de que el almacenamiento esté bloqueado o restringido
-    }
-}
-
-/**
- * Determina el tema preferido:
- * 1. Elección guardada en localStorage.
- * 2. Preferencia del sistema operativo (prefers-color-scheme).
- */
-function getPreferredTheme() {
-    const stored = getStoredTheme();
-    if (stored === 'light' || stored === 'dark') {
-        return stored;
-    }
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        return 'dark';
-    }
-    return 'light';
-}
-
-/**
- * Aplica el tema al documento (atributo data-theme en <html>).
- */
-function applyTheme(theme) {
-    const validTheme = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', validTheme);
-
-    // Actualizar atributos de accesibilidad en los botones de tema
-    const buttons = document.querySelectorAll('.theme-toggle-btn');
-    const label = validTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo nocturno';
-    buttons.forEach(btn => {
-        btn.setAttribute('aria-label', 'Cambiar tema');
-        btn.setAttribute('title', label);
-    });
-}
-
-/**
- * Alterna entre el tema claro y nocturno.
- */
-function toggleTheme() {
-    const currentTheme = document.documentElement.getAttribute('data-theme') || getPreferredTheme();
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    applyTheme(newTheme);
-    setStoredTheme(newTheme);
-}
-
-/**
- * Inicialización de oyentes del tema y botones interactivos.
- */
-function initTheme() {
-    const theme = getPreferredTheme();
-    applyTheme(theme);
-
-    // Asignar eventos de clic y teclado a todos los botones de cambio de tema
-    const buttons = document.querySelectorAll('.theme-toggle-btn');
-    buttons.forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            toggleTheme();
-        });
-
-        btn.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggleTheme();
-            }
-        });
-    });
-
-    // Si el usuario no ha forzado un tema en localStorage, escuchar cambios del sistema
-    if (window.matchMedia) {
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        mediaQuery.addEventListener('change', function(e) {
-            if (!getStoredTheme()) {
-                applyTheme(e.matches ? 'dark' : 'light');
-            }
-        });
-    }
-}
-
-/* ==========================================================================
-   2. GESTIÓN DEL MENÚ LATERAL (SIDEBAR) EXTENDER / COLAPSAR
+   1. GESTIÓN DEL MENÚ LATERAL (SIDEBAR) EXTENDER / COLAPSAR
    ========================================================================== */
 
 /**
@@ -304,9 +201,8 @@ function initSidebar() {
 }
 
 /* ==========================================================================
-   3. INICIALIZACIÓN GLOBAL
+   2. INICIALIZACIÓN GLOBAL
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', function() {
-    initTheme();
     initSidebar();
 });
