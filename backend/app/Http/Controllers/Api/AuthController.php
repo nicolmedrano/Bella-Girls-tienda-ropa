@@ -91,9 +91,13 @@ class AuthController extends Controller
             $token->delete();
         }
 
+        $mensaje = $request->boolean('cambiar_cuenta')
+            ? 'Ingresa con otra cuenta.'
+            : 'Sesión finalizada correctamente.';
+
         return response()->json([
             'success' => true,
-            'message' => 'Sesión finalizada correctamente.',
+            'message' => $mensaje,
         ], 200);
     }
 }

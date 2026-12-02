@@ -42,15 +42,23 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const logout = async () => {
+  const logout = async (opciones = {}) => {
+    const cambiarCuenta = Boolean(opciones?.cambiarCuenta);
+    let mensaje = cambiarCuenta ? 'Ingresa con otra cuenta.' : 'Sesión finalizada correctamente.';
+
     try {
-      await api.post('/auth/logout');
+      const { data } = await api.post('/auth/logout', { cambiar_cuenta: cambiarCuenta });
+      if (data?.message) {
+        mensaje = data.message;
+      }
     } catch {
       // Si el token ya expiró en servidor, limpiamos sesión local de todas formas
     } finally {
       clearStoredSession();
       setUsuario(null);
     }
+
+    return mensaje;
   };
 
   return (

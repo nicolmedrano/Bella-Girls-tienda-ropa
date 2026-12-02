@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const mensajeInfo = location.state?.info || '';
 
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
@@ -57,6 +59,12 @@ export default function LoginPage() {
             Bella Girls &bull; Panel de Gestión Boutique
           </p>
         </div>
+
+        {mensajeInfo && !error && (
+          <div className="mb-4 rounded-xl bg-peach/30 border border-peach text-wine px-4 py-2.5 text-sm text-left font-medium">
+            {mensajeInfo}
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 rounded-xl bg-danger-bg border border-danger/30 text-danger px-4 py-2.5 text-sm text-left font-medium">
