@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreProductoRequest;
+use App\Http\Requests\UpdateProductoRequest;
+use App\Models\Categoria;
+use App\Models\MovimientoInventario;
+use App\Models\Producto;
+use App\Models\ProductoVariante;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class ProductoController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $soloActivos = !$request->boolean('incluir_inactivos');
+        $query = Producto::with(['categoria', 'variantes']);
+
+        if ($soloActivos) {
+            $query->where('estado', true);
+        }
+
+        if ($request->filled('buscar')) {
+            $buscar = trim((string) $request->get('buscar'));
+            $query->where(function ($q) use ($buscar) {
+                $q->where('nombre', 'ilike', "%{$buscar}%")
+                  ->orWhere('codigo', 'ilike', "%{$buscar}%");
+            });
+        }
+
+        if ($request->filled('categoria')) {
+            $query->where('id_categoria', $request->get('categoria'));
+        }
+
+        $perPage = $request->boolean('incluir_inactivos') ? 15 : 12;
+        $productos = $query
+            ->orderBy($request->boolean('incluir_inactivos') ? 'id_producto' : 'nombre', $request->boolean('incluir_inactivos') ? 'desc' : 'asc')
+            ->paginate($perPage);
+
+        $categorias = Categoria::where('estado', true)->orderBy('nombre')->get();
+
+        return response()->json([
+            'success' => true,
+            'productos' => $productos,
+            'categorias' => $categorias,
+        ], 200);
+    }
+
+    public function store(StoreProductoRequest $request): JsonResponse
+    {
+        $producto = DB::transaction(function () use ($request) {
+            $data = $request->validated();
+
+            if ($request->hasFile('imagen')) {
+                $file = $request->file('imagen');
+                $extension = strtolower($file->getClientOriginalExtension());
+                $nombreLimpio = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+                $nombreArchivo = 'prod-' . $nombreLimpio . '-' . time() . '.' . $extension;
+
+                $rutaAlmacenada = $file->storeAs('productos', $nombreArchivo, 'public');
+                $data['imagen'] = '/storage/' . $rutaAlmacenada;
+            }
+
+            $producto = Producto::create($data);
+
+            if (!empty($data['variantes'])) {
+                foreach ($data['variantes'] as $v) {
+                    $color = !empty($v['color']) ? trim($v['color']) : null;
+                    if (!empty($color)) {
+                        $talla = !empty($v['talla']) ? trim($v['talla']) : 'Única';
+                        $sku = strtoupper($producto->codigo . '-' . Str::slug($talla) . '-' . Str::slug(substr($color, 0, 3)));
+                        $variante = ProductoVariante::create([
+                            'id_producto' => $producto->id_producto,
+                            'codigo_sku' => $sku,
+                            'talla' => $talla,
+                            'color' => $color,
+                            'stock_actual' => $v['stock'] ?? 0,
+                            'estado' => true,
+                        ]);
+
+                        if (($v['stock'] ?? 0) > 0) {
+                            MovimientoInventario::create([
+                                'id_variante' => $variante->id_variante,
+                                'tipo' => 'ajuste_manual',
+                                'cantidad' => $v['stock'],
+                                'stock_anterior' => 0,
+                                'stock_posterior' => $v['stock'],
+                                'motivo' => 'Inventario inicial al registrar producto',
+                                'id_usuario' => Auth::id() ?? 1,
+                                'fecha' => now(),
+                            ]);
+                        }
+                    }
+                }
+            }
+
+            return $producto->load(['categoria', 'variantes']);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => "Prenda '{$producto->nombre}' registrada exitosamente.",
+            'producto' => $producto,
+        ], 201);
+    }
+
+    public function show(Producto $producto): JsonResponse
+    {
+        $producto->load(['categoria', 'variantes.movimientosInventario']);
+
+        $categorias = Categoria::where('estado', true)
+            ->orWhere('id_categoria', $producto->id_categoria)
+            ->orderBy('nombre')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'producto' => $producto,
+            'categorias' => $categorias,
+        ], 200);
+    }
+
+    public function update(UpdateProductoRequest $request, Producto $producto): JsonResponse
+    {
+        $producto = DB::transaction(function () use ($request, $producto) {
+            $data = $request->validated();
+            if ($request->has('estado')) {
+                $data['estado'] = $request->boolean('estado');
+            }
+
+            if ($request->hasFile('imagen')) {
+                if ($producto->imagen && str_starts_with($producto->imagen, '/storage/')) {
+                    $rutaRelativa = str_replace('/storage/', '', $producto->imagen);
+                    Storage::disk('public')->delete($rutaRelativa);
+                }
+
+                $file = $request->file('imagen');
+                $extension = strtolower($file->getClientOriginalExtension());
+                $nombreLimpio = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+                $nombreArchivo = 'prod-' . $nombreLimpio . '-' . time() . '.' . $extension;
+
+                $rutaAlmacenada = $file->storeAs('productos', $nombreArchivo, 'public');
+                $data['imagen'] = '/storage/' . $rutaAlmacenada;
+            } elseif (!$request->boolean('conservar_imagen', true)) {
+                if ($producto->imagen && str_starts_with($producto->imagen, '/storage/')) {
+                    $rutaRelativa = str_replace('/storage/', '', $producto->imagen);
+                    Storage::disk('public')->delete($rutaRelativa);
+                }
+                $data['imagen'] = null;
+            } else {
+                unset($data['imagen']);
+            }
+
+            $producto->update($data);
+
+            return $producto->fresh(['categoria', 'variantes']);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => "Prenda '{$producto->nombre}' actualizada correctamente.",
+            'producto' => $producto,
+        ], 200);
+    }
+
+    public function destroy(Producto $producto): JsonResponse
+    {
+        $producto->update(['estado' => false]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Prenda '{$producto->nombre}' desactivada del catálogo.",
+        ], 200);
+    }
+}
