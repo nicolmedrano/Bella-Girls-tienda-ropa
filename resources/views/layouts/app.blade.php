@@ -131,29 +131,8 @@
             @endif
         </div>
 
-        <!-- Pie del menú lateral: Información del Usuario Autenticado -->
-        <div class="sidebar-user-footer">
-            <div class="d-flex align-items-center gap-2 mb-2 sidebar-user-info">
-                <div class="sidebar-user-avatar" title="{{ Auth::user()->nombre ?? 'Valentina' }} {{ Auth::user()->apellido ?? 'Nicol' }} ({{ ucfirst(Auth::user()->rol ?? 'Administrador') }})">
-                    {{ substr(Auth::user()->nombre ?? 'A', 0, 1) }}
-                </div>
-                <div class="sidebar-user-meta text-truncate">
-                    <div class="fw-bold sidebar-user-name text-truncate" title="{{ Auth::user()->nombre ?? 'Usuario' }} {{ Auth::user()->apellido ?? '' }}">
-                        {{ Auth::user()->nombre ?? 'Valentina' }} {{ Auth::user()->apellido ?? 'Nicol' }}
-                    </div>
-                    <span class="badge-role-gold">
-                        {{ ucfirst(Auth::user()->rol ?? 'Administrador') }}
-                    </span>
-                </div>
-            </div>
-            <form action="{{ route('logout') }}" method="POST" class="sidebar-logout-form m-0">
-                @csrf
-                <button type="submit" class="btn btn-sidebar-logout w-100" title="Cerrar sesión">
-                    <i class="bi bi-box-arrow-right"></i>
-                    <span>Salir</span>
-                </button>
-            </form>
-        </div>
+        {{-- Pie del menú lateral: tarjeta del usuario y acciones de sesión --}}
+        @include('layouts.partials.menu-usuario')
     </aside>
 
     <!-- Fondo tenue para cerrar menú en pantallas móviles -->

@@ -212,6 +212,8 @@ a:hover {
 .sidebar {
     width: var(--sidebar-width);
     min-height: 100vh;
+    max-height: 100vh;
+    max-height: 100dvh;
     background: var(--side-bg, linear-gradient(180deg, #FFFFFF 0%, #FFF5F8 100%)) !important;
     border-right: 1px solid var(--side-border, var(--color-border)) !important;
     position: fixed;
@@ -369,6 +371,22 @@ a:hover {
     box-shadow: 0 1px 3px rgba(231, 176, 73, 0.2);
 }
 
+/* Contenedor de acciones de sesión en el pie del sidebar */
+.sidebar-user-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.sidebar-user-action-form {
+    width: 100%;
+}
+
+.sidebar-user-actions .btn-sidebar-logout {
+    white-space: nowrap;
+}
+
 /* Botón Salir discreto en el sidebar */
 .btn-sidebar-logout {
     color: var(--side-text, var(--fucsia-oscuro)) !important;
@@ -421,7 +439,7 @@ html.sidebar-collapsed .sidebar .sidebar-brand-title,
 html.sidebar-collapsed .sidebar .sidebar-section-title,
 html.sidebar-collapsed .sidebar .nav-link-custom span,
 html.sidebar-collapsed .sidebar .sidebar-user-meta,
-html.sidebar-collapsed .sidebar .btn-sidebar-logout,
+html.sidebar-collapsed .sidebar .btn-sidebar-logout span,
 html.sidebar-collapsed .sidebar .sidebar-toggle-inside,
 .sidebar.collapsed .sidebar-brand-title,
 .sidebar.collapsed .sidebar-section-title,
@@ -429,6 +447,28 @@ html.sidebar-collapsed .sidebar .sidebar-toggle-inside,
 .sidebar.collapsed .sidebar-user-meta,
 .sidebar.collapsed .btn-sidebar-logout span {
     display: none !important;
+}
+html.sidebar-collapsed .sidebar .sidebar-user-actions,
+.sidebar.collapsed .sidebar-user-actions {
+    align-items: center;
+    margin-top: 8px;
+}
+html.sidebar-collapsed .sidebar .sidebar-user-action-form,
+.sidebar.collapsed .sidebar-user-action-form {
+    display: flex;
+    justify-content: center;
+}
+html.sidebar-collapsed .sidebar .btn-sidebar-logout,
+.sidebar.collapsed .btn-sidebar-logout {
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+}
+html.sidebar-collapsed .sidebar .btn-sidebar-logout:hover i,
+.sidebar.collapsed .btn-sidebar-logout:hover i {
+    transform: none;
 }
 html.sidebar-collapsed .sidebar .nav-link-custom,
 .sidebar.collapsed .nav-link-custom {
