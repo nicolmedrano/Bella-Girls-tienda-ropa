@@ -1,0 +1,442 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
+import api from '../../api/client';
+import { extractApiError, resolveImgUrl } from '../../utils/formatters';
+import { useToast } from '../../components/ui/ToastContext';
+
+export default function ProductoFormPage() {
+  const { id } = useParams();
+  const esEdicion = Boolean(id);
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const [categorias, setCategorias] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+
+  const [form, setForm] = useState({
+    codigo: '',
+    nombre: '',
+    descripcion: '',
+    id_categoria: '',
+    costo_compra: '',
+    precio_venta: '',
+    stock_minimo: '5',
+    estado: true,
+  });
+
+  const [variantes, setVariantes] = useState([{ talla: 'M', color: 'Rosa', stock: 0 }]);
+  const [variantesActuales, setVariantesActuales] = useState([]);
+
+  const [archivoImagen, setArchivoImagen] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [conservarImagen, setConservarImagen] = useState(true);
+
+  useEffect(() => {
+    let activo = true;
+    setCargando(true);
+
+    const cargar = async () => {
+      try {
+        if (esEdicion) {
+          const res = await api.get(`/productos/${id}`);
+          if (!activo) return;
+          const p = res.data.producto;
+          setCategorias(res.data.categorias || []);
+          setVariantesActuales(p.variantes || []);
+          setForm({
+            codigo: p.codigo || '',
+            nombre: p.nombre || '',
+            descripcion: p.descripcion || '',
+            id_categoria: String(p.id_categoria || ''),
+            costo_compra: String(p.costo_compra ?? ''),
+            precio_venta: String(p.precio_venta ?? ''),
+            stock_minimo: String(p.stock_minimo ?? 5),
+            estado: Boolean(p.estado),
+          });
+          setPreviewUrl(resolveImgUrl(p.imagen_url, p.imagen));
+          setConservarImagen(Boolean(p.imagen));
+        } else {
+          const res = await api.get('/productos');
+          if (!activo) return;
+          const cats = res.data.categorias || [];
+          setCategorias(cats);
+          if (cats.length > 0) {
+            setForm((prev) => ({ ...prev, id_categoria: String(cats[0].id_categoria) }));
+          }
+        }
+      } catch (err) {
+        toast.error(extractApiError(err, 'No se pudo cargar la información de la prenda.'));
+        navigate('/productos');
+      } finally {
+        if (activo) setCargando(false);
+      }
+    };
+
+    cargar();
+    return () => {
+      activo = false;
+    };
+  }, [esEdicion, id, navigate, toast]);
+
+  const categoriaSeleccionada = useMemo(
+    () => categorias.find((c) => String(c.id_categoria) === String(form.id_categoria)),
+    [categorias, form.id_categoria]
+  );
+  const usaTalla = categoriaSeleccionada ? Boolean(categoriaSeleccionada.usa_talla) : true;
+
+  const manejarImagen = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setArchivoImagen(file);
+    setConservarImagen(true);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const quitarImagen = () => {
+    setArchivoImagen(null);
+    setPreviewUrl(null);
+    setConservarImagen(false);
+  };
+
+  const agregarVariante = () => {
+    setVariantes((prev) => [...prev, { talla: usaTalla ? 'M' : 'Única', color: '', stock: 0 }]);
+  };
+
+  const actualizarVariante = (index, campo, valor) => {
+    setVariantes((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [campo]: valor } : item))
+    );
+  };
+
+  const eliminarVariante = (index) => {
+    setVariantes((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    setGuardando(true);
+
+    try {
+      const fd = new FormData();
+      fd.append('codigo', form.codigo.trim());
+      fd.append('nombre', form.nombre.trim());
+      if (form.descripcion.trim()) fd.append('descripcion', form.descripcion.trim());
+      fd.append('id_categoria', form.id_categoria);
+      fd.append('costo_compra', form.costo_compra);
+      fd.append('precio_venta', form.precio_venta);
+      fd.append('stock_minimo', form.stock_minimo || '0');
+
+      if (archivoImagen) {
+        fd.append('imagen', archivoImagen);
+      }
+
+      if (esEdicion) {
+        fd.append('_method', 'PUT');
+        fd.append('estado', form.estado ? '1' : '0');
+        fd.append('conservar_imagen', conservarImagen ? '1' : '0');
+
+        const res = await api.post(`/productos/${id}`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        toast.exito(res.data.message);
+        navigate(`/productos/${id}`);
+      } else {
+        variantes.forEach((v, i) => {
+          if (v.color.trim()) {
+            fd.append(`variantes[${i}][talla]`, usaTalla ? (v.talla.trim() || 'Única') : 'Única');
+            fd.append(`variantes[${i}][color]`, v.color.trim());
+            fd.append(`variantes[${i}][stock]`, String(Number(v.stock || 0)));
+          }
+        });
+
+        const res = await api.post('/productos', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        toast.exito(res.data.message);
+        navigate(`/productos/${res.data.producto.id_producto}`);
+      }
+    } catch (err) {
+      toast.error(extractApiError(err, 'Revisa los campos del formulario.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  if (cargando) {
+    return <div className="card-boutique p-10 text-center text-muted">Cargando formulario...</div>;
+  }
+
+  return (
+    <div className="space-y-5 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <Link
+            to={esEdicion ? `/productos/${id}` : '/productos'}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline mb-1"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Volver
+          </Link>
+          <h1 className="font-serif text-2xl font-bold text-wine">
+            {esEdicion ? `Editar Prenda: ${form.nombre}` : 'Registrar Nueva Prenda'}
+          </h1>
+        </div>
+      </div>
+
+      <form onSubmit={guardar} className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Imagen */}
+          <div className="card-boutique p-5 flex flex-col items-center justify-center gap-3">
+            <label className="label-boutique w-full text-center">Fotografía de la Prenda</label>
+            <div className="relative w-full aspect-[4/5] rounded-2xl border-2 border-dashed border-line bg-peach-light/40 overflow-hidden flex items-center justify-center">
+              {previewUrl ? (
+                <>
+                  <img src={previewUrl} alt="Vista previa" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={quitarImagen}
+                    title="Quitar imagen"
+                    className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-danger text-white shadow hover:bg-danger/90 transition"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </>
+              ) : (
+                <div className="text-center p-4 text-muted">
+                  <ImagePlus className="w-10 h-10 mx-auto mb-2 opacity-60" />
+                  <p className="text-xs font-semibold">JPG, PNG o WEBP (máx 5MB)</p>
+                </div>
+              )}
+            </div>
+
+            <label className="btn-outline-boutique w-full cursor-pointer text-center">
+              <ImagePlus className="w-4 h-4" />
+              {previewUrl ? 'Cambiar Foto' : 'Subir Foto'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={manejarImagen}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          {/* Datos generales */}
+          <div className="card-boutique p-5 md:col-span-2 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="label-boutique">Código SKU / Interno *</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={50}
+                  value={form.codigo}
+                  onChange={(e) => setForm((f) => ({ ...f, codigo: e.target.value }))}
+                  placeholder="Ej: VEST-001"
+                  className="input-boutique uppercase"
+                />
+              </div>
+              <div>
+                <label className="label-boutique">Categoría *</label>
+                <select
+                  required
+                  value={form.id_categoria}
+                  onChange={(e) => setForm((f) => ({ ...f, id_categoria: e.target.value }))}
+                  className="input-boutique"
+                >
+                  <option value="">Selecciona una categoría</option>
+                  {categorias.map((c) => (
+                    <option key={c.id_categoria} value={c.id_categoria}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="label-boutique">Nombre de la Prenda *</label>
+              <input
+                type="text"
+                required
+                maxLength={150}
+                value={form.nombre}
+                onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
+                placeholder="Ej: Vestido Satinado Primavera"
+                className="input-boutique"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="label-boutique">Costo de Compra (Bs) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={form.costo_compra}
+                  onChange={(e) => setForm((f) => ({ ...f, costo_compra: e.target.value }))}
+                  className="input-boutique"
+                />
+              </div>
+              <div>
+                <label className="label-boutique">Precio de Venta (Bs) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={form.precio_venta}
+                  onChange={(e) => setForm((f) => ({ ...f, precio_venta: e.target.value }))}
+                  className="input-boutique"
+                />
+              </div>
+              <div>
+                <label className="label-boutique">Stock Mínimo *</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={form.stock_minimo}
+                  onChange={(e) => setForm((f) => ({ ...f, stock_minimo: e.target.value }))}
+                  className="input-boutique"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="label-boutique">Descripción</label>
+              <textarea
+                rows={3}
+                value={form.descripcion}
+                onChange={(e) => setForm((f) => ({ ...f, descripcion: e.target.value }))}
+                placeholder="Tela, corte, detalles especiales..."
+                className="input-boutique resize-none"
+              />
+            </div>
+
+            {esEdicion && (
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-appBg px-4 py-3 cursor-pointer">
+                <div>
+                  <p className="text-sm font-bold text-wine">Prenda activa en catálogo</p>
+                  <p className="text-xs text-muted">Disponible para búsquedas y Punto de Venta.</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.estado}
+                  onChange={(e) => setForm((f) => ({ ...f, estado: e.target.checked }))}
+                  className="h-5 w-5 accent-primary rounded"
+                />
+              </label>
+            )}
+          </div>
+        </div>
+
+        {/* Variantes */}
+        {!esEdicion ? (
+          <div className="card-boutique p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-lg font-bold text-wine">Variantes Iniciales (Talla / Color)</h2>
+                <p className="text-xs text-muted">
+                  {usaTalla
+                    ? 'Define tallas, colores y stock inicial por variante.'
+                    : 'Esta categoría no requiere tallas (se asignará talla Única automáticamente).'}
+                </p>
+              </div>
+              <button type="button" onClick={agregarVariante} className="btn-outline-boutique">
+                <Plus className="w-4 h-4" /> Añadir Variante
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {variantes.map((v, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end rounded-xl border border-line bg-appBg/60 p-3"
+                >
+                  <div className="sm:col-span-3">
+                    <label className="label-boutique">Talla</label>
+                    <input
+                      type="text"
+                      maxLength={10}
+                      disabled={!usaTalla}
+                      value={usaTalla ? v.talla : 'Única'}
+                      onChange={(e) => actualizarVariante(idx, 'talla', e.target.value)}
+                      placeholder="S, M, L..."
+                      className="input-boutique disabled:bg-gray-100"
+                    />
+                  </div>
+                  <div className="sm:col-span-5">
+                    <label className="label-boutique">Color *</label>
+                    <input
+                      type="text"
+                      maxLength={50}
+                      value={v.color}
+                      onChange={(e) => actualizarVariante(idx, 'color', e.target.value)}
+                      placeholder="Ej: Rosa Pastel, Negro, Beige"
+                      className="input-boutique"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="label-boutique">Stock Inicial</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={v.stock}
+                      onChange={(e) => actualizarVariante(idx, 'stock', e.target.value)}
+                      className="input-boutique"
+                    />
+                  </div>
+                  <div className="sm:col-span-1 flex justify-end">
+                    {variantes.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => eliminarVariante(idx)}
+                        className="p-2.5 rounded-xl border border-line text-danger hover:bg-danger-bg transition"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="card-boutique p-5">
+            <h2 className="font-serif text-lg font-bold text-wine mb-2">Variantes registradas</h2>
+            <p className="text-xs text-muted mb-3">
+              El inventario de variantes se ajusta mediante compras o ventas registradas.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {variantesActuales.map((v) => (
+                <span
+                  key={v.id_variante}
+                  className="inline-flex items-center gap-2 rounded-full border border-line bg-peach-light/50 px-3 py-1 text-xs font-semibold text-wine"
+                >
+                  {v.talla} · {v.color}: <strong>{v.stock_actual} u.</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center justify-end gap-3">
+          <Link
+            to={esEdicion ? `/productos/${id}` : '/productos'}
+            className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-semibold text-wine hover:bg-peach-light transition"
+          >
+            Cancelar
+          </Link>
+          <button type="submit" disabled={guardando} className="btn-boutique">
+            <Save className="w-4 h-4" />
+            {guardando ? 'Guardando...' : esEdicion ? 'Actualizar Prenda' : 'Guardar Prenda'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

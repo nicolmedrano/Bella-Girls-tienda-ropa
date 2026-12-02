@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 15px;
+  }
+
+  body {
+    @apply bg-appBg text-wine font-sans m-0 p-0 overflow-x-hidden;
+  }
+}
+
+@layer components {
+  .btn-boutique {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-grad-accent px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-grad-accent-hover hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none;
+  }
+
+  .btn-outline-boutique {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-primary bg-transparent px-4 py-2 text-sm font-semibold text-primary transition-all duration-200 hover:bg-grad-accent hover:text-white hover:border-transparent disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .card-boutique {
+    @apply rounded-2xl border border-line bg-white shadow-sm transition-all duration-200;
+  }
+
+  .input-boutique {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-wine placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition;
+  }
+
+  .label-boutique {
+    @apply block text-xs font-bold uppercase tracking-wider text-muted mb-1.5;
+  }
+
+  .thead-pink {
+    @apply bg-gradient-to-r from-[#FAD9E6] via-[#FCE5EE] to-[#FFE7D4] text-primary-hover;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-ticket {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+  }
+}
