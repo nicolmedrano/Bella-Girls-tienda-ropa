@@ -64,9 +64,9 @@ class Producto extends Model
         }
 
         if (str_starts_with($this->imagen, '/uploads/') || str_starts_with($this->imagen, '/storage/')) {
-            return asset($this->imagen);
+            return $this->imagen;
         }
 
-        return Storage::disk('public')->url($this->imagen);
+        return '/storage/' . ltrim($this->imagen, '/');
     }
 }

@@ -24,3 +24,5 @@
 *.sql
 /backend/storage/app/public/productos/*
 !/backend/storage/app/public/productos/.gitignore
+.cloudflare_tunnel_token
+*.tunnel.token

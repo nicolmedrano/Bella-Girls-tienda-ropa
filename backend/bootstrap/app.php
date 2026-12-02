@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Console\Commands\ServeCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo(fn (Request $request) => null);
 
         $middleware->alias([
