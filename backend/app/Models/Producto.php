@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class Producto extends Model
 {
@@ -63,10 +62,10 @@ class Producto extends Model
             return $this->imagen;
         }
 
-        if (str_starts_with($this->imagen, '/uploads/') || str_starts_with($this->imagen, '/storage/')) {
-            return asset($this->imagen);
+        if (str_starts_with($this->imagen, '/uploads/') || str_starts_with($this->imagen, 'uploads/') || str_starts_with($this->imagen, '/storage/') || str_starts_with($this->imagen, 'storage/')) {
+            return asset(ltrim($this->imagen, '/'));
         }
 
-        return Storage::disk('public')->url($this->imagen);
+        return asset('storage/' . ltrim($this->imagen, '/'));
     }
 }

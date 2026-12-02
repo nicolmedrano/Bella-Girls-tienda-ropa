@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  RefreshCw,
   Search,
   ShoppingBag,
   ShoppingCart,
@@ -43,9 +44,9 @@ export default function MainLayout() {
     }
   };
 
-  const manejarLogout = async () => {
-    await logout();
-    navigate('/login');
+  const manejarLogout = async (cambiarCuenta = false) => {
+    const mensaje = await logout({ cambiarCuenta });
+    navigate('/login', { state: { info: mensaje } });
   };
 
   const manejarBusqueda = (e) => {
@@ -198,15 +199,50 @@ export default function MainLayout() {
             )}
           </div>
 
-          {!colapsadoDesktop && (
-            <button
-              type="button"
-              onClick={manejarLogout}
-              className="w-full h-10 rounded-xl bg-white/80 border border-line text-wine font-semibold text-sm flex items-center justify-center gap-2 hover:bg-danger-bg hover:text-danger hover:border-danger/40 transition"
-            >
-              <LogOut size={16} />
-              <span>Cerrar sesión</span>
-            </button>
+          {colapsadoDesktop ? (
+            <div className="mt-2.5 flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => manejarLogout(true)}
+                title="Cambiar de cuenta"
+                aria-label="Cambiar de cuenta"
+                className="w-10 h-10 rounded-xl bg-white/80 border border-line text-wine flex items-center justify-center hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition"
+              >
+                <RefreshCw size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => manejarLogout(false)}
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                className="w-10 h-10 rounded-xl bg-white/80 border border-line text-wine flex items-center justify-center hover:bg-danger-bg hover:text-danger hover:border-danger/40 transition"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => manejarLogout(true)}
+                title="Cambiar de cuenta"
+                aria-label="Cambiar de cuenta"
+                className="w-full h-9 rounded-xl bg-white/80 border border-line text-wine font-semibold text-sm flex items-center justify-center gap-2 hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition"
+              >
+                <RefreshCw size={15} />
+                <span>Cambiar de cuenta</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => manejarLogout(false)}
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                className="w-full h-9 rounded-xl bg-white/80 border border-line text-wine font-semibold text-sm flex items-center justify-center gap-2 hover:bg-danger-bg hover:text-danger hover:border-danger/40 transition"
+              >
+                <LogOut size={15} />
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
           )}
         </div>
       </aside>
