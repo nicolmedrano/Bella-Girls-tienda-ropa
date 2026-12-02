@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Bella Girls') - Boutique & Gestión</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
     <!-- Script Estado del Sidebar en Escritorio -->
     <script>
         (function() {
@@ -116,8 +120,8 @@
     <aside class="sidebar" id="sidebar">
         <!-- Marca de la Tienda -->
         <div class="sidebar-brand">
-            <div class="d-flex align-items-center justify-content-between w-100">
-                <div class="d-flex align-items-center gap-2 sidebar-brand-content text-truncate">
+            <div class="d-flex align-items-center justify-content-between w-150">
+                <div class="d-flex align-items-center gap-3 sidebar-brand-content text-truncl-2te pd">
                     <img src="{{ asset('images/logo-bella-girls.png') }}" alt="Logo Bella Girls" class="sidebar-logo">
                     <h5 class="font-serif m-0 fw-bold sidebar-brand-title text-truncate" style="letter-spacing: 0.5px;">BELLA GIRLS</h5>
                 </div>
