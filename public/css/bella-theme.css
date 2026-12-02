@@ -20,61 +20,69 @@ html {
 
 :root {
     /* Gradientes Oficiales del Sistema */
-    --grad-base:         linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
-    --grad-accent:       linear-gradient(135deg, #D09192 0%, #C82471 100%);
+    --grad-base: linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
+    --grad-accent: linear-gradient(135deg, #D09192 0%, #C82471 100%);
     --grad-accent-hover: linear-gradient(135deg, #C82471 0%, #9B1B56 100%);
 
     /* Colores Principales y Acentos */
-    --color-primary:         #C82471;  /* Botones, ítem activo, enlaces, foco */
-    --color-primary-soft:    #DB5F84;  /* Acento suave, bordes activos */
-    --color-peach:           #FED7B8;  /* Fondos suaves, hover, badges */
-    --color-rose-soft:       #D09192;  /* Acento secundario, bordes */
-    --color-surface:         #FFFFFF;  /* Tarjetas, tablas, modales, inputs */
-    --color-text:            #4A1F2A;  /* Vino oscuro para texto y títulos */
-    --color-text-on-primary: #FFFFFF;  /* Blanco, solo sobre acentos fuertes */
+    --color-primary: #C82471;
+    /* Botones, ítem activo, enlaces, foco */
+    --color-primary-soft: #DB5F84;
+    /* Acento suave, bordes activos */
+    --color-peach: #FED7B8;
+    /* Fondos suaves, hover, badges */
+    --color-rose-soft: #D09192;
+    /* Acento secundario, bordes */
+    --color-surface: #FFFFFF;
+    /* Tarjetas, tablas, modales, inputs */
+    --color-text: #4A1F2A;
+    /* Vino oscuro para texto y títulos */
+    --color-text-on-primary: #FFFFFF;
+    /* Blanco, solo sobre acentos fuertes */
 
     /* Estados Semánticos Cálidos */
-    --color-success:    #2E7D52;
+    --color-success: #2E7D52;
     --color-success-bg: #E2F5E9;
-    --color-danger:     #C0392B;
-    --color-danger-bg:  #FDEDEC;
-    --color-warning:    #B87333;
+    --color-danger: #C0392B;
+    --color-danger-bg: #FDEDEC;
+    --color-warning: #B87333;
     --color-warning-bg: #FFF1E0;
 
     /* Semántica General y Superficies */
-    --app-bg:           #FFF9F6;  /* Versión atenuada marfil/durazno con toque rosado */
-    --card:             #FFFFFF;
-    --ink:              #4A1F2A;
-    --title:            #4A1F2A;
-    --muted:            #8A606E;
-    --line:             #F4D3C6;
-    --shadow:           rgba(74, 31, 42, 0.08);
+    --app-bg: #FFF9F6;
+    /* Versión atenuada marfil/durazno con toque rosado */
+    --card: #FFFFFF;
+    --ink: #4A1F2A;
+    --title: #4A1F2A;
+    --muted: #8A606E;
+    --line: #F4D3C6;
+    --shadow: rgba(74, 31, 42, 0.08);
 
     /* Menú Lateral (Sidebar) - Usa --grad-base con texto en vino oscuro #4A1F2A */
-    --side-bg:            linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
-    --side-text:          #4A1F2A;
-    --side-text-muted:    #6B2E42;
-    --side-section:       #9B1B56;
-    --side-border:        rgba(219, 95, 132, 0.35);
-    --side-hover:         rgba(255, 255, 255, 0.50);
-    --side-card:          rgba(255, 255, 255, 0.65);
-    --side-active-bg:     linear-gradient(135deg, #D09192 0%, #C82471 100%);
+    --side-bg: linear-gradient(135deg, #DB5F84 0%, #FED7B8 100%);
+    --side-text: #4A1F2A;
+    --side-text-muted: #6B2E42;
+    --side-section: #9B1B56;
+    --side-border: rgba(219, 95, 132, 0.35);
+    --side-hover: rgba(255, 255, 255, 0.50);
+    --side-card: rgba(255, 255, 255, 0.65);
+    --side-active-bg: linear-gradient(135deg, #D09192 0%, #C82471 100%);
     --side-active-border: #C82471;
 
     /* Compatibilidad con variables previas del proyecto */
-    --peach-coral:      #C82471;
-    --cream:            #FED7B8;
-    --pink:             #D09192;
-    --ivory:            #FFF9F6;
-    --peach-soft:       #F4D3C6;
-    --wine-dark:        #4A1F2A;
-    --coral-contrast:   #C82471;
-    --coral-hover:      #9B1B56;
-    --grad-coral:       var(--grad-accent);
+    --peach-coral: #C82471;
+    --cream: #FED7B8;
+    --pink: #D09192;
+    --ivory: #FFF9F6;
+    --peach-soft: #F4D3C6;
+    --wine-dark: #4A1F2A;
+    --coral-contrast: #C82471;
+    --coral-hover: #9B1B56;
+    --grad-coral: var(--grad-accent);
     --grad-coral-hover: var(--grad-accent-hover);
-    --grad-sakura:      linear-gradient(135deg, #FED7B8 0%, #D09192 40%, #DB5F84 70%, #C82471 100%);
-    --grad-sidebar:     var(--grad-base);
-    --input-icon-bg:    #FFF3EB;
+    --grad-sakura: linear-gradient(135deg, #FED7B8 0%, #D09192 40%, #DB5F84 70%, #C82471 100%);
+    --grad-sidebar: var(--grad-base);
+    --input-icon-bg: #FFF3EB;
 
     color-scheme: light;
 }
@@ -196,7 +204,7 @@ html {
     --sidebar-item-margin-y: 4px;
     --sidebar-item-margin-x: 12px;
     --sidebar-item-radius: 9px;
-    --sidebar-logo-size: 38px;
+    --sidebar-logo-size: 40px;
     --sidebar-brand-title-size: 17.5px;
     --sidebar-user-avatar-size: 40px;
     --sidebar-user-name-size: 14px;
@@ -256,24 +264,30 @@ body {
 /* Títulos principales: vino en claro, dorado en nocturno */
 .page-title,
 .brand-title,
-h1, .h1,
-h2, .h2 {
+h1,
+.h1,
+h2,
+.h2 {
     font-family: 'Playfair Display', Georgia, serif;
     color: var(--title) !important;
     font-size: var(--font-title-page);
     line-height: 1.25;
 }
 
-h3, .h3 {
+h3,
+.h3 {
     font-family: 'Playfair Display', Georgia, serif;
     color: var(--title) !important;
     font-size: 1.35rem;
     line-height: 1.25;
 }
 
-h4, .h4,
-h5, .h5,
-h6, .h6,
+h4,
+.h4,
+h5,
+.h5,
+h6,
+.h6,
 .card-title-boutique {
     font-family: 'Playfair Display', Georgia, serif;
     color: var(--title) !important;
@@ -290,7 +304,8 @@ h6, .h6,
 }
 
 .text-muted,
-small, .small {
+small,
+.small {
     color: var(--muted) !important;
     font-size: var(--font-secondary) !important;
     line-height: 1.35;
@@ -436,10 +451,12 @@ a:hover {
 .sidebar.show .sidebar-toggle-inside .hamburger-line:nth-child(1) {
     transform: translateY(7.5px) rotate(45deg);
 }
+
 .sidebar.show .sidebar-toggle-inside .hamburger-line:nth-child(2) {
     opacity: 0;
     transform: scaleX(0);
 }
+
 .sidebar.show .sidebar-toggle-inside .hamburger-line:nth-child(3) {
     transform: translateY(-7.5px) rotate(-45deg);
 }
@@ -1168,15 +1185,23 @@ a:hover {
 
 /* Impresión: Forzar modo claro 100% blanco y negro para rollo térmico */
 @media print {
+
     :root,
-    html, body {
+    html,
+    body {
         color-scheme: light !important;
         background-color: #FFFFFF !important;
         color: #000000 !important;
     }
-    .sidebar, .top-navbar, .no-print, header, footer {
+
+    .sidebar,
+    .top-navbar,
+    .no-print,
+    header,
+    footer {
         display: none !important;
     }
+
     .ticket-imprimible {
         background-color: #FFFFFF !important;
         color: #000000 !important;
@@ -1187,6 +1212,7 @@ a:hover {
         max-width: 100% !important;
         width: 100% !important;
     }
+
     .ticket-imprimible * {
         background-color: transparent !important;
         color: #000000 !important;
@@ -1214,6 +1240,7 @@ a:hover {
    COMPORTAMIENTO EN ESCRITORIO (>= 992px)
    ========================================================================== */
 @media (min-width: 992px) {
+
     /* Por defecto (expandido): el botón de la barra superior se oculta porque está el del sidebar */
     .top-navbar-toggle-btn {
         display: none !important;
@@ -1376,6 +1403,7 @@ a:hover {
    19. ACCESIBILIDAD Y PREFERS-REDUCED-MOTION (WCAG AA)
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
@@ -1396,4 +1424,3 @@ textarea:focus-visible,
     outline: 2.5px solid var(--color-primary, #C82471) !important;
     outline-offset: 2px !important;
 }
-

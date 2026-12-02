@@ -60,7 +60,7 @@ class ServeCommand extends BaseServeCommand
                         $cmdOutput = @shell_exec("powershell -NoProfile -Command \"(Get-CimInstance Win32_Process -Filter 'ProcessId = {$pid}').CommandLine\" 2>nul");
                         
                         // Si el proceso no pertenece a este proyecto (ej: PalmaSIG), cerrarlo para evitar colisiones
-                        if (!$cmdOutput || !str_contains($cmdOutput, 'laravel-tienda-ropa')) {
+                        if (!$cmdOutput || !str_contains($cmdOutput, 'tienda-ropa')) {
                             @shell_exec("taskkill /F /T /PID {$pid} 2>nul");
                             $this->components->warn("Se liberó el puerto {$port} (se cerró el proceso externo PID {$pid} que lo estaba ocupando).");
                             usleep(400000);
