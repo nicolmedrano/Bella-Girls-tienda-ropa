@@ -170,11 +170,11 @@
             </a>
             @endif
 
+            @if(Auth::user() && Auth::user()->esAdmin())
             <div class="px-3 pt-3 pb-2 sidebar-section-title">
                 Inventario & Reportes
             </div>
 
-            @if(Auth::user() && Auth::user()->esAdmin())
             <!-- 5. Inventario & Compras -->
             <a href="{{ route('compras.index') }}" class="nav-link-custom {{ request()->routeIs('compras.*') ? 'active' : '' }}" title="Inventario / Compras">
                 <i class="bi bi-box-seam"></i>
@@ -201,29 +201,8 @@
             @endif
         </div>
 
-        <!-- Pie del Menú Lateral: Perfil del Usuario & Cerrar Sesión -->
-        <div class="sidebar-user-footer">
-            <div class="d-flex align-items-center gap-2 mb-2 sidebar-user-info">
-                <div class="sidebar-user-avatar" style="background: var(--grad-accent); color: #FFFFFF;" title="{{ Auth::user()->nombre ?? 'Valentina' }} {{ Auth::user()->apellido ?? '' }}">
-                    {{ mb_substr(Auth::user()->nombre ?? 'A', 0, 1) }}
-                </div>
-                <div class="sidebar-user-meta text-truncate">
-                    <div class="fw-bold sidebar-user-name text-truncate">
-                        {{ Auth::user()->nombre ?? 'Valentina' }} {{ Auth::user()->apellido ?? '' }}
-                    </div>
-                    <span class="badge" style="background: rgba(200, 36, 113, 0.12); color: var(--color-primary, #C82471); font-size: 0.70rem;">
-                        {{ ucfirst(Auth::user()->rol ?? 'Administrador') }}
-                    </span>
-                </div>
-            </div>
-            <form action="{{ route('logout') }}" method="POST" class="sidebar-logout-form m-0">
-                @csrf
-                <button type="submit" class="btn btn-sidebar-logout w-100" title="Cerrar sesión">
-                    <i class="bi bi-box-arrow-right"></i>
-                    <span>Cerrar sesión</span>
-                </button>
-            </form>
-        </div>
+        {{-- Pie del menú lateral: tarjeta del usuario y acciones de sesión --}}
+        @include('layouts.partials.menu-usuario')
     </aside>
 
     <!-- Fondo tenue para cerrar menú en móviles -->

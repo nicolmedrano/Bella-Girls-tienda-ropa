@@ -54,6 +54,10 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('info', 'Sesión finalizada correctamente.');
+        $mensaje = $request->boolean('cambiar_cuenta')
+            ? 'Ingresa con otra cuenta.'
+            : 'Sesión finalizada correctamente.';
+
+        return redirect()->route('login')->with('info', $mensaje);
     }
 }
