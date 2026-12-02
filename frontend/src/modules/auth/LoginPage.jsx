@@ -126,28 +126,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="flex items-center my-6 text-[11px] font-bold uppercase tracking-widest text-muted">
-          <span className="flex-1 h-px bg-roseSoft/50" />
-          <span className="px-3">Acceso rápido</span>
-          <span className="flex-1 h-px bg-roseSoft/50" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => autocompletar('admin', 'admin123')}
-            className="rounded-full bg-white/70 border border-roseSoft py-2 px-3 text-xs font-semibold text-wine hover:border-primary hover:bg-white transition"
-          >
-            👑 Admin
-          </button>
-          <button
-            type="button"
-            onClick={() => autocompletar('vendedor', 'vendedor123')}
-            className="rounded-full bg-white/70 border border-roseSoft py-2 px-3 text-xs font-semibold text-wine hover:border-primary hover:bg-white transition"
-          >
-            🛍️ Ventas
-          </button>
-        </div>
       </div>
     </div>
   );
