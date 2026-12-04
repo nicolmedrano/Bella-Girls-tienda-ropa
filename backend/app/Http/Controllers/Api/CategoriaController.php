@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class CategoriaController extends Controller
 {
@@ -17,6 +19,7 @@ class CategoriaController extends Controller
             $buscar = trim((string) $request->get('buscar'));
             $query->where(function ($q) use ($buscar) {
                 $q->where('nombre', 'ilike', "%{$buscar}%")
+                  ->orWhere('prefijo', 'ilike', "%{$buscar}%")
                   ->orWhere('descripcion', 'ilike', "%{$buscar}%");
             });
         }
@@ -38,7 +41,7 @@ class CategoriaController extends Controller
             ->when($sort !== 'nombre', fn ($q) => $q->orderBy('nombre', 'asc'))
             ->paginate(10);
 
-        $nombresExistentes = Categoria::select('id_categoria', 'nombre')
+        $nombresExistentes = Categoria::select('id_categoria', 'nombre', 'prefijo')
             ->orderBy('nombre')
             ->get();
 
@@ -53,8 +56,10 @@ class CategoriaController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $prefijoInput = $this->normalizarPrefijo($request->input('prefijo'));
         $request->merge([
             'nombre' => trim((string) $request->input('nombre')),
+            'prefijo' => $prefijoInput !== '' ? $prefijoInput : Categoria::sugerirPrefijoUnico((string) $request->input('nombre')),
             'descripcion' => $request->filled('descripcion') ? trim((string) $request->input('descripcion')) : null,
         ]);
 
@@ -70,11 +75,22 @@ class CategoriaController extends Controller
                     }
                 },
             ],
+            'prefijo' => [
+                'required',
+                'string',
+                'size:3',
+                'regex:/^[A-Z]{3}$/',
+                Rule::unique('categorias', 'prefijo'),
+            ],
             'descripcion' => 'nullable|string|max:500',
             'usa_talla' => 'nullable|boolean',
         ], [
             'nombre.required' => 'El nombre de la categoría es obligatorio.',
             'nombre.max' => 'El nombre no debe superar los 100 caracteres.',
+            'prefijo.required' => 'El prefijo de 3 letras es obligatorio.',
+            'prefijo.size' => 'El prefijo debe tener exactamente 3 letras.',
+            'prefijo.regex' => 'El prefijo debe contener solo 3 letras mayúsculas (A-Z).',
+            'prefijo.unique' => 'Ya existe otra categoría registrada con ese prefijo.',
             'descripcion.max' => 'La descripción no debe exceder los 500 caracteres.',
         ]);
 
@@ -94,6 +110,7 @@ class CategoriaController extends Controller
     {
         $request->merge([
             'nombre' => trim((string) $request->input('nombre')),
+            'prefijo' => $this->normalizarPrefijo($request->input('prefijo')),
             'descripcion' => $request->filled('descripcion') ? trim((string) $request->input('descripcion')) : null,
         ]);
 
@@ -114,12 +131,23 @@ class CategoriaController extends Controller
                     }
                 },
             ],
+            'prefijo' => [
+                'required',
+                'string',
+                'size:3',
+                'regex:/^[A-Z]{3}$/',
+                Rule::unique('categorias', 'prefijo')->ignore($categoria->id_categoria, 'id_categoria'),
+            ],
             'descripcion' => 'nullable|string|max:500',
             'usa_talla' => 'nullable|boolean',
             'estado' => 'nullable|boolean',
         ], [
             'nombre.required' => 'El nombre de la categoría es obligatorio.',
             'nombre.max' => 'El nombre no debe superar los 100 caracteres.',
+            'prefijo.required' => 'El prefijo de 3 letras es obligatorio.',
+            'prefijo.size' => 'El prefijo debe tener exactamente 3 letras.',
+            'prefijo.regex' => 'El prefijo debe contener solo 3 letras mayúsculas (A-Z).',
+            'prefijo.unique' => 'Ya existe otra categoría registrada con ese prefijo.',
             'descripcion.max' => 'La descripción no debe exceder los 500 caracteres.',
         ]);
 
@@ -168,5 +196,11 @@ class CategoriaController extends Controller
             'success' => true,
             'message' => "Categoría '{$nombre}' eliminada permanentemente del sistema.",
         ], 200);
+    }
+
+    private function normalizarPrefijo(mixed $valor): string
+    {
+        $texto = strtoupper(Str::ascii(trim((string) $valor)));
+        return preg_replace('/[^A-Z]/', '', $texto) ?: '';
     }
 }

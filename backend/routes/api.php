@@ -52,6 +52,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Productos
     Route::get('/productos', [ProductoController::class, 'index']);
+    Route::get('/productos/siguiente-codigo', [ProductoController::class, 'siguienteCodigo']);
     Route::post('/productos', [ProductoController::class, 'store']);
     Route::get('/productos/{producto}', [ProductoController::class, 'show']);
     Route::put('/productos/{producto}', [ProductoController::class, 'update']);

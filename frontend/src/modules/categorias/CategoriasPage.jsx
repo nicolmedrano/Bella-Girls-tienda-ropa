@@ -22,10 +22,49 @@ import EmptyState from '../../components/ui/EmptyState';
 
 const FORM_INICIAL = {
   nombre: '',
+  prefijo: '',
   descripcion: '',
   usa_talla: true,
   estado: true,
 };
+
+function sugerirPrefijo(nombre, existentes, ignorarId = null) {
+  const sinTildes = String(nombre || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
+
+  if (!sinTildes) return '';
+
+  const usados = new Set(
+    (existentes || [])
+      .filter((item) => !ignorarId || item.id_categoria !== ignorarId)
+      .map((item) => String(item.prefijo || '').toUpperCase())
+      .filter(Boolean)
+  );
+
+  const base = sinTildes.padEnd(3, 'X');
+  const directo = base.slice(0, 3);
+  if (!usados.has(directo)) return directo;
+
+  for (let i = 0; i < base.length; i++) {
+    for (let j = i + 1; j < base.length; j++) {
+      for (let k = j + 1; k < base.length; k++) {
+        const tri = base[i] + base[j] + base[k];
+        if (!usados.has(tri)) return tri;
+      }
+    }
+  }
+
+  const base2 = base.slice(0, 2);
+  for (let c = 65; c <= 90; c++) {
+    const tri = base2 + String.fromCharCode(c);
+    if (!usados.has(tri)) return tri;
+  }
+
+  return directo;
+}
 
 export default function CategoriasPage() {
   const toast = useToast();
@@ -47,6 +86,7 @@ export default function CategoriasPage() {
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState(FORM_INICIAL);
   const [formSnapshot, setFormSnapshot] = useState(JSON.stringify(FORM_INICIAL));
+  const [prefijoManual, setPrefijoManual] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
   // Confirmaciones
@@ -91,6 +131,17 @@ export default function CategoriasPage() {
     );
   }, [form.nombre, nombresExistentes, editando]);
 
+  const prefijoLimpio = form.prefijo.trim().toUpperCase();
+  const prefijoInvalido = prefijoLimpio.length > 0 && !/^[A-Z]{3}$/.test(prefijoLimpio);
+  const prefijoDuplicado = useMemo(() => {
+    if (!/^[A-Z]{3}$/.test(prefijoLimpio)) return false;
+    return nombresExistentes.some(
+      (item) =>
+        String(item.prefijo || '').toUpperCase() === prefijoLimpio &&
+        (!editando || item.id_categoria !== editando.id_categoria)
+    );
+  }, [prefijoLimpio, nombresExistentes, editando]);
+
   const formularioSucio = useMemo(
     () => JSON.stringify(form) !== formSnapshot,
     [form, formSnapshot]
@@ -98,6 +149,7 @@ export default function CategoriasPage() {
 
   const abrirCrear = () => {
     setEditando(null);
+    setPrefijoManual(false);
     setForm(FORM_INICIAL);
     setFormSnapshot(JSON.stringify(FORM_INICIAL));
     setModalAbierto(true);
@@ -106,11 +158,13 @@ export default function CategoriasPage() {
   const abrirEditar = (cat) => {
     const payload = {
       nombre: cat.nombre || '',
+      prefijo: cat.prefijo || '',
       descripcion: cat.descripcion || '',
       usa_talla: Boolean(cat.usa_talla),
       estado: Boolean(cat.estado),
     };
     setEditando(cat);
+    setPrefijoManual(true);
     setForm(payload);
     setFormSnapshot(JSON.stringify(payload));
     setModalAbierto(true);
@@ -134,11 +188,20 @@ export default function CategoriasPage() {
       toast.error('Ya existe una categoría registrada con ese nombre.');
       return;
     }
+    if (!/^[A-Z]{3}$/.test(prefijoLimpio)) {
+      toast.error('El prefijo debe tener exactamente 3 letras mayúsculas (ej: VES).');
+      return;
+    }
+    if (prefijoDuplicado) {
+      toast.error('Ya existe otra categoría registrada con ese prefijo.');
+      return;
+    }
 
     setGuardando(true);
     try {
       const payload = {
         nombre: form.nombre.trim(),
+        prefijo: prefijoLimpio,
         descripcion: form.descripcion.trim() || null,
         usa_talla: form.usa_talla,
         estado: form.estado,
@@ -325,7 +388,16 @@ export default function CategoriasPage() {
                       <td className="px-4 py-3.5 text-center font-semibold text-muted">
                         {numeroFila}
                       </td>
-                      <td className="px-4 py-3.5 font-bold text-wine">{cat.nombre}</td>
+                      <td className="px-4 py-3.5 font-bold text-wine">
+                        <div className="flex items-center gap-2">
+                          <span>{cat.nombre}</span>
+                          {cat.prefijo && (
+                            <span className="rounded-md border border-line bg-peach-light/60 px-2 py-0.5 font-mono text-[11px] font-bold text-primary">
+                              {cat.prefijo}
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-4 py-3.5 text-muted max-w-md">
                         <p className="line-clamp-2">{cat.descripcion || 'Sin descripción'}</p>
                       </td>
@@ -405,7 +477,7 @@ export default function CategoriasPage() {
             <button
               type="submit"
               form="form-categoria"
-              disabled={guardando || nombreDuplicado}
+              disabled={guardando || nombreDuplicado || prefijoInvalido || prefijoDuplicado || prefijoLimpio.length !== 3}
               className="btn-boutique"
             >
               {guardando ? 'Guardando...' : editando ? 'Guardar Cambios' : 'Crear Categoría'}
@@ -414,22 +486,64 @@ export default function CategoriasPage() {
         }
       >
         <form id="form-categoria" onSubmit={guardar} className="space-y-4">
-          <div>
-            <label className="label-boutique">Nombre de la categoría *</label>
-            <input
-              type="text"
-              maxLength={100}
-              required
-              value={form.nombre}
-              onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
-              placeholder="Ej: Vestidos de Fiesta"
-              className={`input-boutique ${nombreDuplicado ? 'border-danger focus:ring-danger/20' : ''}`}
-            />
-            {nombreDuplicado && (
-              <p className="text-xs font-semibold text-danger mt-1">
-                Ya existe una categoría registrada con este nombre.
-              </p>
-            )}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div className="sm:col-span-8">
+              <label className="label-boutique">Nombre de la categoría *</label>
+              <input
+                type="text"
+                maxLength={100}
+                required
+                value={form.nombre}
+                onChange={(e) => {
+                  const nombreVal = e.target.value;
+                  setForm((f) => ({
+                    ...f,
+                    nombre: nombreVal,
+                    prefijo: !prefijoManual
+                      ? sugerirPrefijo(nombreVal, nombresExistentes, editando?.id_categoria)
+                      : f.prefijo,
+                  }));
+                }}
+                placeholder="Ej: Vestidos de Fiesta"
+                className={`input-boutique ${nombreDuplicado ? 'border-danger focus:ring-danger/20' : ''}`}
+              />
+              {nombreDuplicado && (
+                <p className="text-xs font-semibold text-danger mt-1">
+                  Ya existe una categoría registrada con este nombre.
+                </p>
+              )}
+            </div>
+
+            <div className="sm:col-span-4">
+              <label className="label-boutique">Prefijo SKU *</label>
+              <input
+                type="text"
+                maxLength={3}
+                required
+                value={form.prefijo}
+                onChange={(e) => {
+                  const limpio = e.target.value
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toUpperCase()
+                    .replace(/[^A-Z]/g, '')
+                    .slice(0, 3);
+                  setPrefijoManual(limpio !== '');
+                  setForm((f) => ({ ...f, prefijo: limpio }));
+                }}
+                placeholder="Ej: VES"
+                className={`input-boutique font-mono font-bold uppercase tracking-widest text-center ${
+                  prefijoInvalido || prefijoDuplicado ? 'border-danger focus:ring-danger/20' : ''
+                }`}
+              />
+              {prefijoDuplicado ? (
+                <p className="text-[11px] font-semibold text-danger mt-1">Prefijo ya en uso.</p>
+              ) : prefijoInvalido ? (
+                <p className="text-[11px] font-semibold text-danger mt-1">Usa 3 letras (A-Z).</p>
+              ) : (
+                <p className="text-[11px] text-muted mt-1">3 letras únicas</p>
+              )}
+            </div>
           </div>
 
           <div>

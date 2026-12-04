@@ -51,6 +51,49 @@ class Producto extends Model
         return (int) $this->variantes()->where('estado', true)->sum('stock_actual');
     }
 
+    /**
+     * Genera el siguiente código correlativo PREFIJO-NNN tomando el máximo existente
+     * (incluyendo productos dados de baja / inactivos) + 1.
+     */
+    public static function generarSiguienteCodigo(Categoria $categoria): string
+    {
+        $prefijo = strtoupper(trim((string) $categoria->prefijo));
+
+        $codigos = static::where('codigo', 'ilike', "{$prefijo}-%")
+            ->pluck('codigo');
+
+        $maxNumero = 0;
+        $patron = '/^' . preg_quote($prefijo, '/') . '-(\d+)$/i';
+
+        foreach ($codigos as $codigo) {
+            if (preg_match($patron, trim((string) $codigo), $coincidencia)) {
+                $num = (int) $coincidencia[1];
+                if ($num > $maxNumero) {
+                    $maxNumero = $num;
+                }
+            }
+        }
+
+        $siguiente = $maxNumero + 1;
+        $sufijo = str_pad((string) $siguiente, 3, '0', STR_PAD_LEFT);
+
+        return "{$prefijo}-{$sufijo}";
+    }
+
+    /**
+     * Indica si el producto tiene ventas/pedidos o compras asociadas a alguna de sus variantes.
+     */
+    public function tieneMovimientosAsociados(): bool
+    {
+        $varianteIds = $this->variantes()->pluck('id_variante');
+        if ($varianteIds->isEmpty()) {
+            return false;
+        }
+
+        return DetalleVenta::whereIn('id_variante', $varianteIds)->exists()
+            || DetalleCompra::whereIn('id_variante', $varianteIds)->exists();
+    }
+
     public function getImagenUrlAttribute(): ?string
     {
         if (!$this->imagen) {

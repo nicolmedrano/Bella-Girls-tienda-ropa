@@ -4,6 +4,7 @@ import { ArrowLeft, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import api from '../../api/client';
 import { extractApiError, resolveImgUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
+import ColorSwatch from '../../components/ui/ColorSwatch';
 
 export default function ProductoFormPage() {
   const { id } = useParams();
@@ -26,7 +27,12 @@ export default function ProductoFormPage() {
     estado: true,
   });
 
-  const [variantes, setVariantes] = useState([{ talla: 'M', color: 'Rosa', stock: 0 }]);
+  const [codigoPreview, setCodigoPreview] = useState('');
+  const [cargandoPreview, setCargandoPreview] = useState(false);
+
+  const [variantes, setVariantes] = useState([
+    { talla: 'M', color: 'Rosa', hex: '#db5f84', stock: 0 },
+  ]);
   const [variantesActuales, setVariantesActuales] = useState([]);
 
   const [archivoImagen, setArchivoImagen] = useState(null);
@@ -60,11 +66,8 @@ export default function ProductoFormPage() {
         } else {
           const res = await api.get('/productos');
           if (!activo) return;
-          const cats = res.data.categorias || [];
-          setCategorias(cats);
-          if (cats.length > 0) {
-            setForm((prev) => ({ ...prev, id_categoria: String(cats[0].id_categoria) }));
-          }
+          setCategorias(res.data.categorias || []);
+          setCodigoPreview('');
         }
       } catch (err) {
         toast.error(extractApiError(err, 'No se pudo cargar la información de la prenda.'));
@@ -79,6 +82,40 @@ export default function ProductoFormPage() {
       activo = false;
     };
   }, [esEdicion, id, navigate, toast]);
+
+  // Al cambiar de categoría en Nueva Prenda, actualizar vista previa desde el backend
+  useEffect(() => {
+    if (esEdicion) return;
+    if (!form.id_categoria) {
+      setCodigoPreview('');
+      return;
+    }
+
+    const catLocal = categorias.find((c) => String(c.id_categoria) === String(form.id_categoria));
+    if (catLocal?.siguiente_codigo) {
+      setCodigoPreview(catLocal.siguiente_codigo);
+    }
+
+    let activo = true;
+    setCargandoPreview(true);
+    api
+      .get('/productos/siguiente-codigo', { params: { id_categoria: form.id_categoria } })
+      .then((res) => {
+        if (activo && res.data?.codigo) {
+          setCodigoPreview(res.data.codigo);
+        }
+      })
+      .catch(() => {
+        // Conserva el valor previo si fallara la consulta de vista previa
+      })
+      .finally(() => {
+        if (activo) setCargandoPreview(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [esEdicion, form.id_categoria, categorias]);
 
   const categoriaSeleccionada = useMemo(
     () => categorias.find((c) => String(c.id_categoria) === String(form.id_categoria)),
@@ -101,7 +138,10 @@ export default function ProductoFormPage() {
   };
 
   const agregarVariante = () => {
-    setVariantes((prev) => [...prev, { talla: usaTalla ? 'M' : 'Única', color: '', stock: 0 }]);
+    setVariantes((prev) => [
+      ...prev,
+      { talla: usaTalla ? 'M' : 'Única', color: '', hex: '', stock: 0 },
+    ]);
   };
 
   const actualizarVariante = (index, campo, valor) => {
@@ -120,7 +160,6 @@ export default function ProductoFormPage() {
 
     try {
       const fd = new FormData();
-      fd.append('codigo', form.codigo.trim());
       fd.append('nombre', form.nombre.trim());
       if (form.descripcion.trim()) fd.append('descripcion', form.descripcion.trim());
       fd.append('id_categoria', form.id_categoria);
@@ -147,6 +186,9 @@ export default function ProductoFormPage() {
           if (v.color.trim()) {
             fd.append(`variantes[${i}][talla]`, usaTalla ? (v.talla.trim() || 'Única') : 'Única');
             fd.append(`variantes[${i}][color]`, v.color.trim());
+            if (v.hex && /^#[0-9A-Fa-f]{6}$/.test(v.hex)) {
+              fd.append(`variantes[${i}][hex]`, v.hex);
+            }
             fd.append(`variantes[${i}][stock]`, String(Number(v.stock || 0)));
           }
         });
@@ -167,6 +209,12 @@ export default function ProductoFormPage() {
   if (cargando) {
     return <div className="card-boutique p-10 text-center text-muted">Cargando formulario...</div>;
   }
+
+  const valorCodigoMostrado = esEdicion
+    ? form.codigo
+    : form.id_categoria
+      ? (cargandoPreview && !codigoPreview ? 'Calculando...' : codigoPreview || '...')
+      : 'Selecciona una categoría';
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
@@ -226,16 +274,22 @@ export default function ProductoFormPage() {
           <div className="card-boutique p-5 md:col-span-2 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label-boutique">Código SKU / Interno *</label>
+                <label className="label-boutique">Código SKU / Interno</label>
                 <input
                   type="text"
-                  required
-                  maxLength={50}
-                  value={form.codigo}
-                  onChange={(e) => setForm((f) => ({ ...f, codigo: e.target.value }))}
-                  placeholder="Ej: VEST-001"
-                  className="input-boutique uppercase"
+                  readOnly
+                  value={valorCodigoMostrado}
+                  className={`input-boutique bg-peach-light/35 cursor-not-allowed ${
+                    !esEdicion && !form.id_categoria
+                      ? 'text-muted italic'
+                      : 'font-mono font-bold text-wine uppercase'
+                  }`}
                 />
+                <p className="text-[11px] text-muted mt-1">
+                  {esEdicion
+                    ? 'El código asignado no cambia al editar.'
+                    : 'Se genera automáticamente al guardar según la categoría.'}
+                </p>
               </div>
               <div>
                 <label className="label-boutique">Categoría *</label>
@@ -248,7 +302,7 @@ export default function ProductoFormPage() {
                   <option value="">Selecciona una categoría</option>
                   {categorias.map((c) => (
                     <option key={c.id_categoria} value={c.id_categoria}>
-                      {c.nombre}
+                      {c.nombre} ({c.prefijo})
                     </option>
                   ))}
                 </select>
@@ -371,14 +425,39 @@ export default function ProductoFormPage() {
                   </div>
                   <div className="sm:col-span-5">
                     <label className="label-boutique">Color *</label>
-                    <input
-                      type="text"
-                      maxLength={50}
-                      value={v.color}
-                      onChange={(e) => actualizarVariante(idx, 'color', e.target.value)}
-                      placeholder="Ej: Rosa Pastel, Negro, Beige"
-                      className="input-boutique"
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        maxLength={50}
+                        value={v.color}
+                        onChange={(e) => actualizarVariante(idx, 'color', e.target.value)}
+                        placeholder="Ej: Rosa Pastel, Negro, Beige"
+                        className="input-boutique flex-1"
+                      />
+                      <label
+                        title="Elegir tono de color"
+                        className="relative flex items-center justify-center w-10 h-10 rounded-xl border border-line bg-white cursor-pointer hover:border-primary transition shrink-0"
+                      >
+                        <ColorSwatch hex={v.hex} size="md" />
+                        <input
+                          type="color"
+                          aria-label="Selector visual de tono"
+                          value={v.hex && /^#[0-9A-Fa-f]{6}$/.test(v.hex) ? v.hex : '#db5f84'}
+                          onChange={(e) => actualizarVariante(idx, 'hex', e.target.value)}
+                          className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                        />
+                      </label>
+                      {v.hex && (
+                        <button
+                          type="button"
+                          onClick={() => actualizarVariante(idx, 'hex', '')}
+                          title="Quitar tono (usar círculo gris neutro)"
+                          className="p-2 rounded-lg border border-line bg-white text-muted hover:text-wine transition shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="sm:col-span-3">
                     <label className="label-boutique">Stock Inicial</label>
@@ -417,6 +496,7 @@ export default function ProductoFormPage() {
                   key={v.id_variante}
                   className="inline-flex items-center gap-2 rounded-full border border-line bg-peach-light/50 px-3 py-1 text-xs font-semibold text-wine"
                 >
+                  <ColorSwatch hex={v.hex} nombre={v.color} size="xs" />
                   {v.talla} · {v.color}: <strong>{v.stock_actual} u.</strong>
                 </span>
               ))}
