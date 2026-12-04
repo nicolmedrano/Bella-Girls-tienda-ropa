@@ -4,64 +4,71 @@ namespace Database\Seeders;
 
 use App\Models\Categoria;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class CategoriaSeeder extends Seeder
 {
     public function run(): void
     {
+        $tieneUsaTalla = Schema::hasColumn('categorias', 'usa_talla');
+
         $categorias = [
             [
-                'nombre' => 'Blusas y Camisas',
-                'descripcion' => 'Prendas superiores elegantes, formales y casuales en seda, lino y algodón',
-                'usa_talla' => true,
-            ],
-            [
-                'nombre' => 'Pantalones',
-                'descripcion' => 'Pantalones de corte palazzo, pitillo, sastre y jeans contemporáneos',
+                'nombre' => 'Blusas y poleras',
+                'descripcion' => 'Blusas, camisas y poleras de vestir y casuales.',
                 'usa_talla' => true,
             ],
             [
                 'nombre' => 'Vestidos',
-                'descripcion' => 'Vestidos de fiesta, midi casuales, cóctel y vestidos de verano',
+                'descripcion' => 'Vestidos de fiesta, casuales y de verano.',
                 'usa_talla' => true,
             ],
             [
-                'nombre' => 'Chaquetas y Blazers',
-                'descripcion' => 'Abrigos ligeros, blazers estructurados y chaquetas de piel y paño',
+                'nombre' => 'Pantalones y Pantalonas Sastre',
+                'descripcion' => 'Pantalones, pantalonas y pantalones sastre.',
                 'usa_talla' => true,
             ],
             [
                 'nombre' => 'Faldas',
-                'descripcion' => 'Faldas plisadas, midi, tubo y minis con acabados sofisticados',
+                'descripcion' => 'Faldas de distintos largos y estilos.',
                 'usa_talla' => true,
             ],
             [
-                'nombre' => 'Accesorios',
-                'descripcion' => 'Cinturones de cuero, bufandas de seda, pashminas y complementos',
-                'usa_talla' => false,
+                'nombre' => 'Conjuntos deportivos',
+                'descripcion' => 'Conjuntos y prendas deportivas.',
+                'usa_talla' => true,
+            ],
+            [
+                'nombre' => 'Pijamas',
+                'descripcion' => 'Pijamas y ropa de descanso.',
+                'usa_talla' => true,
+            ],
+            [
+                'nombre' => 'Conjuntos Sastre',
+                'descripcion' => 'Conjuntos y trajes sastre de dos piezas.',
+                'usa_talla' => true,
             ],
             [
                 'nombre' => 'Carteras',
-                'descripcion' => 'Carteras de mano, bandoleras, bolsos ejecutivos y sobres de fiesta',
-                'usa_talla' => false,
-            ],
-            [
-                'nombre' => 'Bisutería',
-                'descripcion' => 'Collares, pulseras, aretes, anillos y complementos finos',
+                'descripcion' => 'Carteras, bolsos y accesorios de mano.',
                 'usa_talla' => false,
             ],
         ];
 
         foreach ($categorias as $cat) {
-            $categoria = Categoria::firstOrCreate(
-                ['nombre' => $cat['nombre']],
-                array_merge($cat, ['estado' => true])
-            );
+            $datos = [
+                'descripcion' => $cat['descripcion'],
+                'estado' => true,
+            ];
 
-            // Si ya existía, asegurarse de que conserve o actualice su flag usa_talla
-            if (!$categoria->wasRecentlyCreated && isset($cat['usa_talla'])) {
-                $categoria->update(['usa_talla' => $cat['usa_talla']]);
+            if ($tieneUsaTalla) {
+                $datos['usa_talla'] = $cat['usa_talla'];
             }
+
+            Categoria::updateOrCreate(
+                ['nombre' => $cat['nombre']],
+                $datos
+            );
         }
     }
 }
