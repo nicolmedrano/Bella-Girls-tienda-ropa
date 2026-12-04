@@ -4,71 +4,88 @@ namespace Database\Seeders;
 
 use App\Models\Categoria;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class CategoriaSeeder extends Seeder
 {
     public function run(): void
     {
+        $tieneUsaTalla = Schema::hasColumn('categorias', 'usa_talla');
+        $tienePrefijo = Schema::hasColumn('categorias', 'prefijo');
+
         $categorias = [
             [
-                'nombre' => 'Blusas y Camisas',
+                'nombre' => 'Blusas y poleras',
                 'prefijo' => 'BLU',
-                'descripcion' => 'Prendas superiores elegantes, formales y casuales en seda, lino y algodón',
-                'usa_talla' => true,
-            ],
-            [
-                'nombre' => 'Pantalones',
-                'prefijo' => 'PAN',
-                'descripcion' => 'Pantalones de corte palazzo, pitillo, sastre y jeans contemporáneos',
+                'descripcion' => 'Blusas, camisas y poleras de vestir y casuales.',
                 'usa_talla' => true,
             ],
             [
                 'nombre' => 'Vestidos',
                 'prefijo' => 'VES',
-                'descripcion' => 'Vestidos de fiesta, midi casuales, cóctel y vestidos de verano',
+                'descripcion' => 'Vestidos de fiesta, casuales y de verano.',
                 'usa_talla' => true,
             ],
             [
-                'nombre' => 'Chaquetas y Blazers',
-                'prefijo' => 'CHA',
-                'descripcion' => 'Abrigos ligeros, blazers estructurados y chaquetas de piel y paño',
+                'nombre' => 'Pantalones y Pantalonas Sastre',
+                'prefijo' => 'PAN',
+                'descripcion' => 'Pantalones, pantalonas y pantalones sastre.',
                 'usa_talla' => true,
             ],
             [
                 'nombre' => 'Faldas',
                 'prefijo' => 'FAL',
-                'descripcion' => 'Faldas plisadas, midi, tubo y minis con acabados sofisticados',
+                'descripcion' => 'Faldas de distintos largos y estilos.',
                 'usa_talla' => true,
             ],
             [
-                'nombre' => 'Accesorios',
-                'prefijo' => 'ACC',
-                'descripcion' => 'Cinturones de cuero, bufandas de seda, pashminas y complementos',
-                'usa_talla' => false,
+                'nombre' => 'Conjuntos deportivos',
+                'prefijo' => 'CON',
+                'descripcion' => 'Conjuntos y prendas deportivas.',
+                'usa_talla' => true,
+            ],
+            [
+                'nombre' => 'Pijamas',
+                'prefijo' => 'PIJ',
+                'descripcion' => 'Pijamas y ropa de descanso.',
+                'usa_talla' => true,
+            ],
+            [
+                'nombre' => 'Conjuntos Sastre',
+                'prefijo' => 'CSA',
+                'descripcion' => 'Conjuntos y trajes sastre de dos piezas.',
+                'usa_talla' => true,
             ],
             [
                 'nombre' => 'Carteras',
                 'prefijo' => 'CAR',
-                'descripcion' => 'Carteras de mano, bandoleras, bolsos ejecutivos y sobres de fiesta',
-                'usa_talla' => false,
-            ],
-            [
-                'nombre' => 'Bisutería',
-                'prefijo' => 'BIS',
-                'descripcion' => 'Collares, pulseras, aretes, anillos y complementos finos',
+                'descripcion' => 'Carteras, bolsos y accesorios de mano.',
                 'usa_talla' => false,
             ],
         ];
 
         foreach ($categorias as $cat) {
-            $categoria = Categoria::firstOrCreate(
-                ['nombre' => $cat['nombre']],
-                array_merge($cat, ['estado' => true])
-            );
+            $datos = [
+                'descripcion' => $cat['descripcion'],
+                'estado' => true,
+            ];
 
-            if (!$categoria->wasRecentlyCreated && isset($cat['usa_talla'])) {
-                $categoria->update(['usa_talla' => $cat['usa_talla']]);
+            if ($tieneUsaTalla) {
+                $datos['usa_talla'] = $cat['usa_talla'];
             }
+
+            $existente = Categoria::where('nombre', $cat['nombre'])->first();
+            if ($tienePrefijo && !$existente) {
+                $prefijoLibre = Categoria::where('prefijo', $cat['prefijo'])->exists()
+                    ? Categoria::sugerirPrefijoUnico($cat['nombre'])
+                    : $cat['prefijo'];
+                $datos['prefijo'] = $prefijoLibre;
+            }
+
+            Categoria::updateOrCreate(
+                ['nombre' => $cat['nombre']],
+                $datos
+            );
         }
     }
 }

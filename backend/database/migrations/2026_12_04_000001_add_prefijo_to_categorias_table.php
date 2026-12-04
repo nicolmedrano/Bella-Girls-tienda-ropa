@@ -21,9 +21,17 @@ return new class extends Migration
             'accesorios' => 'ACC',
             'faldas' => 'FAL',
             'pantalones' => 'PAN',
+            'pantalones y pantalonas sastre' => 'PAN',
             'vestidos' => 'VES',
             'blusas' => 'BLU',
+            'blusas y camisas' => 'BLU',
+            'blusas y poleras' => 'BLU',
             'chaquetas' => 'CHA',
+            'chaquetas y blazers' => 'CHA',
+            'conjuntos deportivos' => 'CON',
+            'pijamas' => 'PIJ',
+            'conjuntos sastre' => 'CSA',
+            'carteras' => 'CAR',
         ];
 
         $usados = [];
