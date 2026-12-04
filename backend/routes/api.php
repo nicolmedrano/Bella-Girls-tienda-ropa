@@ -56,7 +56,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/productos', [ProductoController::class, 'store']);
     Route::get('/productos/{producto}', [ProductoController::class, 'show']);
     Route::put('/productos/{producto}', [ProductoController::class, 'update']);
-    Route::delete('/productos/{producto}', [ProductoController::class, 'destroy']);
 
     // Ventas y POS
     Route::get('/ventas', [VentaController::class, 'index']);
@@ -67,6 +66,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Módulos exclusivos de Administrador
     Route::middleware('admin')->group(function () {
+        // Productos (solo Administrador puede eliminar/dar de baja)
+        Route::delete('/productos/{producto}', [ProductoController::class, 'destroy']);
+
         // Categorías
         Route::get('/categorias', [CategoriaController::class, 'index']);
         Route::post('/categorias', [CategoriaController::class, 'store']);

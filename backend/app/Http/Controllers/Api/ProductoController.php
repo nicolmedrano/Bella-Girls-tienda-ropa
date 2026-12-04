@@ -44,7 +44,13 @@ class ProductoController extends Controller
             ->orderBy($request->boolean('incluir_inactivos') ? 'id_producto' : 'nombre', $request->boolean('incluir_inactivos') ? 'desc' : 'asc')
             ->paginate($perPage);
 
-        $categorias = Categoria::where('estado', true)->orderBy('nombre')->get();
+        $categorias = Categoria::where('estado', true)
+            ->orderBy('nombre')
+            ->get()
+            ->map(function (Categoria $cat) {
+                $cat->setAttribute('siguiente_codigo', Producto::generarSiguienteCodigo($cat));
+                return $cat;
+            });
 
         return response()->json([
             'success' => true,
@@ -53,10 +59,34 @@ class ProductoController extends Controller
         ], 200);
     }
 
+    public function siguienteCodigo(Request $request): JsonResponse
+    {
+        $request->validate([
+            'id_categoria' => 'required|exists:categorias,id_categoria',
+        ]);
+
+        $categoria = Categoria::findOrFail($request->integer('id_categoria'));
+        $codigo = Producto::generarSiguienteCodigo($categoria);
+
+        return response()->json([
+            'success' => true,
+            'prefijo' => $categoria->prefijo,
+            'codigo' => $codigo,
+        ], 200);
+    }
+
     public function store(StoreProductoRequest $request): JsonResponse
     {
         $producto = DB::transaction(function () use ($request) {
             $data = $request->validated();
+
+            // Bloquear la fila de la categoría para serializar la generación concurrente del código
+            $categoria = Categoria::where('id_categoria', $data['id_categoria'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // El backend genera siempre el código correlativo e ignora cualquier código enviado por el cliente
+            $data['codigo'] = Producto::generarSiguienteCodigo($categoria);
 
             if ($request->hasFile('imagen')) {
                 $file = $request->file('imagen');
@@ -71,16 +101,22 @@ class ProductoController extends Controller
             $producto = Producto::create($data);
 
             if (!empty($data['variantes'])) {
-                foreach ($data['variantes'] as $v) {
+                foreach ($data['variantes'] as $idx => $v) {
                     $color = !empty($v['color']) ? trim($v['color']) : null;
                     if (!empty($color)) {
                         $talla = !empty($v['talla']) ? trim($v['talla']) : 'Única';
-                        $sku = strtoupper($producto->codigo . '-' . Str::slug($talla) . '-' . Str::slug(substr($color, 0, 3)));
+                        $skuBase = strtoupper($producto->codigo . '-' . Str::slug($talla) . '-' . Str::slug(substr($color, 0, 3)));
+                        $sku = $skuBase;
+                        if (ProductoVariante::where('codigo_sku', $sku)->exists()) {
+                            $sku = $skuBase . '-' . ($idx + 1);
+                        }
+
                         $variante = ProductoVariante::create([
                             'id_producto' => $producto->id_producto,
                             'codigo_sku' => $sku,
                             'talla' => $talla,
                             'color' => $color,
+                            'hex' => !empty($v['hex']) ? $v['hex'] : null,
                             'stock_actual' => $v['stock'] ?? 0,
                             'estado' => true,
                         ]);
@@ -106,7 +142,7 @@ class ProductoController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Prenda '{$producto->nombre}' registrada exitosamente.",
+            'message' => "Prenda '{$producto->nombre}' ({$producto->codigo}) registrada exitosamente.",
             'producto' => $producto,
         ], 201);
     }
@@ -118,12 +154,17 @@ class ProductoController extends Controller
         $categorias = Categoria::where('estado', true)
             ->orWhere('id_categoria', $producto->id_categoria)
             ->orderBy('nombre')
-            ->get();
+            ->get()
+            ->map(function (Categoria $cat) {
+                $cat->setAttribute('siguiente_codigo', Producto::generarSiguienteCodigo($cat));
+                return $cat;
+            });
 
         return response()->json([
             'success' => true,
             'producto' => $producto,
             'categorias' => $categorias,
+            'tiene_movimientos' => $producto->tieneMovimientosAsociados(),
         ], 200);
     }
 
@@ -131,6 +172,10 @@ class ProductoController extends Controller
     {
         $producto = DB::transaction(function () use ($request, $producto) {
             $data = $request->validated();
+
+            // Al editar, el código nunca cambia aunque cambie la categoría
+            unset($data['codigo']);
+
             if ($request->has('estado')) {
                 $data['estado'] = $request->boolean('estado');
             }
@@ -172,11 +217,57 @@ class ProductoController extends Controller
 
     public function destroy(Producto $producto): JsonResponse
     {
-        $producto->update(['estado' => false]);
+        try {
+            $tieneMovimientos = $producto->tieneMovimientosAsociados();
 
-        return response()->json([
-            'success' => true,
-            'message' => "Prenda '{$producto->nombre}' desactivada del catálogo.",
-        ], 200);
+            if ($tieneMovimientos) {
+                DB::transaction(function () use ($producto) {
+                    $producto->update(['estado' => false]);
+                    ProductoVariante::where('id_producto', $producto->id_producto)
+                        ->update(['estado' => false]);
+                });
+
+                return response()->json([
+                    'success' => true,
+                    'eliminacion_fisica' => false,
+                    'message' => 'El producto tiene movimientos, se dio de baja y ya no aparecerá en el catálogo',
+                ], 200);
+            }
+
+            DB::transaction(function () use ($producto) {
+                $varianteIds = $producto->variantes()->pluck('id_variante');
+
+                if ($producto->imagen && str_starts_with($producto->imagen, '/storage/')) {
+                    $rutaRelativa = str_replace('/storage/', '', $producto->imagen);
+                    Storage::disk('public')->delete($rutaRelativa);
+                }
+
+                if ($varianteIds->isNotEmpty()) {
+                    MovimientoInventario::whereIn('id_variante', $varianteIds)->delete();
+                    $producto->variantes()->delete();
+                }
+
+                $producto->delete();
+            });
+
+            return response()->json([
+                'success' => true,
+                'eliminacion_fisica' => true,
+                'message' => 'Producto eliminado',
+            ], 200);
+        } catch (\Throwable $e) {
+            // Respaldo seguro para nunca exponer un error 500 técnico al usuario
+            DB::transaction(function () use ($producto) {
+                $producto->update(['estado' => false]);
+                ProductoVariante::where('id_producto', $producto->id_producto)
+                    ->update(['estado' => false]);
+            });
+
+            return response()->json([
+                'success' => true,
+                'eliminacion_fisica' => false,
+                'message' => 'El producto tiene movimientos, se dio de baja y ya no aparecerá en el catálogo',
+            ], 200);
+        }
     }
 }

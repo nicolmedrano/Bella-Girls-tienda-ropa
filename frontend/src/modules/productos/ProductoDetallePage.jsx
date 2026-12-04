@@ -1,19 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Edit3, History, Layers, Shirt } from 'lucide-react';
+import { ArrowLeft, Edit3, History, Layers, Shirt, Trash2 } from 'lucide-react';
 import api from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import { extractApiError, formatDate, formatMoney, resolveImgUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Badge from '../../components/ui/Badge';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import ColorSwatch from '../../components/ui/ColorSwatch';
 
 export default function ProductoDetallePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { esAdmin } = useAuth();
 
   const [producto, setProducto] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [imgError, setImgError] = useState(false);
+
+  const [confirmEliminar, setConfirmEliminar] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
 
   useEffect(() => {
     let activo = true;
@@ -37,6 +44,21 @@ export default function ProductoDetallePage() {
       activo = false;
     };
   }, [id, navigate, toast]);
+
+  const confirmarEliminacion = async () => {
+    if (!producto || eliminando) return;
+    setEliminando(true);
+    try {
+      const res = await api.delete(`/productos/${producto.id_producto}`);
+      toast.exito(res.data.message);
+      setConfirmEliminar(false);
+      navigate('/productos', { replace: true });
+    } catch (err) {
+      toast.error(extractApiError(err, 'No se pudo eliminar el producto.'));
+    } finally {
+      setEliminando(false);
+    }
+  };
 
   if (cargando || !producto) {
     return <div className="card-boutique p-10 text-center text-muted">Cargando detalle...</div>;
@@ -63,9 +85,21 @@ export default function ProductoDetallePage() {
         >
           <ArrowLeft className="w-4 h-4" /> Volver al catálogo
         </Link>
-        <Link to={`/productos/${producto.id_producto}/editar`} className="btn-boutique">
-          <Edit3 className="w-4 h-4" /> Editar Prenda
-        </Link>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {esAdmin && (
+            <button
+              type="button"
+              onClick={() => setConfirmEliminar(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-danger/30 bg-danger-bg px-4 py-2 text-sm font-semibold text-danger hover:bg-danger hover:text-white transition"
+            >
+              <Trash2 className="w-4 h-4" /> Eliminar
+            </button>
+          )}
+          <Link to={`/productos/${producto.id_producto}/editar`} className="btn-boutique">
+            <Edit3 className="w-4 h-4" /> Editar Prenda
+          </Link>
+        </div>
       </div>
 
       {/* Tarjeta principal con imagen protegida */}
@@ -164,7 +198,12 @@ export default function ProductoDetallePage() {
                       {v.codigo_sku}
                     </td>
                     <td className="px-4 py-3 font-bold text-wine">{v.talla}</td>
-                    <td className="px-4 py-3 text-wine">{v.color}</td>
+                    <td className="px-4 py-3 text-wine">
+                      <div className="inline-flex items-center gap-2">
+                        <ColorSwatch hex={v.hex} nombre={v.color} size="sm" />
+                        <span>{v.color}</span>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-center">
                       <Badge
                         variante={
@@ -237,6 +276,27 @@ export default function ProductoDetallePage() {
           </table>
         </div>
       </div>
+
+      {/* Confirmar eliminación */}
+      <ConfirmDialog
+        abierto={confirmEliminar}
+        onClose={() => !eliminando && setConfirmEliminar(false)}
+        onConfirm={confirmarEliminacion}
+        cargando={eliminando}
+        variante="danger"
+        titulo="Eliminar producto"
+        mensaje={
+          <div className="space-y-2">
+            <p>
+              ¿Deseas eliminar el producto <strong>{producto.nombre}</strong> (
+              <span className="font-mono font-bold">{producto.codigo}</span>)?
+            </p>
+            <p className="text-xs font-semibold text-danger">Esta acción no se puede deshacer.</p>
+          </div>
+        }
+        textoConfirmar="Eliminar"
+        textoCancelar="Cancelar"
+      />
     </div>
   );
 }

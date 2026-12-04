@@ -36,7 +36,10 @@ class DashboardController extends Controller
             $ventasMes = $totalVentasHistorico;
         }
 
-        $productosStockBajo = ProductoVariante::where('stock_actual', '<=', 5)->count();
+        $productosStockBajo = ProductoVariante::where('estado', true)
+            ->whereHas('producto', fn ($q) => $q->where('estado', true))
+            ->where('stock_actual', '<=', 5)
+            ->count();
         $totalCompras = (float) Compra::where('estado', 'completada')->sum('total');
         $totalPrendas = Producto::where('estado', true)->count();
 

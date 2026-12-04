@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Edit3, Eye, LayoutGrid, Plus, Search, Shirt, Trash2, X } from 'lucide-react';
 import api from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import { extractApiError, formatMoney, resolveImgUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Pagination from '../../components/ui/Pagination';
@@ -33,6 +34,8 @@ function ThumbPrenda({ prod }) {
 
 export default function ProductosTablaPage() {
   const toast = useToast();
+  const navigate = useNavigate();
+  const { esAdmin } = useAuth();
 
   const [buscar, setBuscar] = useState('');
   const [categoriaId, setCategoriaId] = useState('');
@@ -43,15 +46,14 @@ export default function ProductosTablaPage() {
   const [categorias, setCategorias] = useState([]);
   const [cargando, setCargando] = useState(true);
 
-  const [confirmDesactivar, setConfirmDesactivar] = useState(null);
-  const [desactivando, setDesactivando] = useState(false);
+  const [confirmEliminar, setConfirmEliminar] = useState(null);
+  const [eliminando, setEliminando] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
       const res = await api.get('/productos', {
         params: {
-          incluir_inactivos: 1,
           buscar: buscar.trim() || undefined,
           categoria: categoriaId || undefined,
           page,
@@ -71,18 +73,18 @@ export default function ProductosTablaPage() {
     cargar();
   }, [cargar]);
 
-  const confirmarDesactivacion = async () => {
-    if (!confirmDesactivar) return;
-    setDesactivando(true);
+  const confirmarEliminacion = async () => {
+    if (!confirmEliminar || eliminando) return;
+    setEliminando(true);
     try {
-      const res = await api.delete(`/productos/${confirmDesactivar.id_producto}`);
+      const res = await api.delete(`/productos/${confirmEliminar.id_producto}`);
       toast.exito(res.data.message);
-      setConfirmDesactivar(null);
-      cargar();
+      setConfirmEliminar(null);
+      navigate('/productos', { replace: true });
     } catch (err) {
-      toast.error(extractApiError(err));
+      toast.error(extractApiError(err, 'No se pudo eliminar el producto.'));
     } finally {
-      setDesactivando(false);
+      setEliminando(false);
     }
   };
 
@@ -91,7 +93,7 @@ export default function ProductosTablaPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl font-bold text-wine">Tabla de Prendas e Inventario</h1>
-          <p className="text-sm text-muted">Listado administrativo completo (incluye prendas inactivas).</p>
+          <p className="text-sm text-muted">Listado detallado de prendas activas en catálogo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link to="/productos" className="btn-outline-boutique bg-white">
@@ -231,11 +233,11 @@ export default function ProductosTablaPage() {
                           >
                             <Edit3 className="w-4 h-4" />
                           </Link>
-                          {prod.estado && (
+                          {esAdmin && (
                             <button
                               type="button"
-                              onClick={() => setConfirmDesactivar(prod)}
-                              title="Desactivar del catálogo"
+                              onClick={() => setConfirmEliminar(prod)}
+                              title="Eliminar producto"
                               className="p-2 rounded-lg border border-line text-danger hover:bg-danger-bg transition"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -255,13 +257,23 @@ export default function ProductosTablaPage() {
       </div>
 
       <ConfirmDialog
-        abierto={Boolean(confirmDesactivar)}
-        onClose={() => setConfirmDesactivar(null)}
-        onConfirm={confirmDesactivacion}
-        cargando={desactivando}
-        titulo="Desactivar prenda"
-        mensaje={`¿Deseas desactivar "${confirmDesactivar?.nombre}" del catálogo público? Podrás reactivarla editando la prenda.`}
-        textoConfirmar="Desactivar"
+        abierto={Boolean(confirmEliminar)}
+        onClose={() => !eliminando && setConfirmEliminar(null)}
+        onConfirm={confirmarEliminacion}
+        cargando={eliminando}
+        variante="danger"
+        titulo="Eliminar producto"
+        mensaje={
+          <div className="space-y-2">
+            <p>
+              ¿Deseas eliminar el producto <strong>{confirmEliminar?.nombre}</strong> (
+              <span className="font-mono font-bold">{confirmEliminar?.codigo}</span>)?
+            </p>
+            <p className="text-xs font-semibold text-danger">Esta acción no se puede deshacer.</p>
+          </div>
+        }
+        textoConfirmar="Eliminar"
+        textoCancelar="Cancelar"
       />
     </div>
   );
