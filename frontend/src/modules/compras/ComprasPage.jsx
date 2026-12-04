@@ -9,6 +9,7 @@ import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import ColorSwatch from '../../components/ui/ColorSwatch';
 
 export default function ComprasPage() {
   const toast = useToast();
@@ -259,8 +260,11 @@ export default function ComprasPage() {
                     <tr key={d.id_detalle_compra}>
                       <td className="px-3.5 py-2.5">
                         <p className="font-bold text-wine">{d.variante?.producto?.nombre}</p>
-                        <p className="text-xs text-muted">
-                          {d.variante?.talla} · {d.variante?.color}
+                        <p className="text-xs text-muted inline-flex items-center gap-1.5 mt-0.5">
+                          <ColorSwatch hex={d.variante?.hex} nombre={d.variante?.color} size="xs" />
+                          <span>
+                            {d.variante?.talla} · {d.variante?.color}
+                          </span>
                         </p>
                       </td>
                       <td className="px-3.5 py-2.5 text-center font-semibold">{d.cantidad}</td>

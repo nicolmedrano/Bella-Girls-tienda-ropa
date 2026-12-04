@@ -14,6 +14,7 @@ class ProductoVariante extends Model
         'codigo_sku',
         'talla',
         'color',
+        'hex',
         'stock_actual',
         'estado',
     ];
@@ -22,6 +23,32 @@ class ProductoVariante extends Model
         'stock_actual' => 'integer',
         'estado' => 'boolean',
     ];
+
+    public function setColorAttribute($value): void
+    {
+        $texto = trim((string) $value);
+        if (preg_match('/^(.*?)\s*\(?\s*(#[0-9A-Fa-f]{6})\s*\)?\s*$/u', $texto, $matches)) {
+            $limpio = trim((string) preg_replace('/\s+/', ' ', $matches[1]));
+            $this->attributes['color'] = $limpio !== '' ? $limpio : $texto;
+            if (empty($this->attributes['hex'])) {
+                $this->attributes['hex'] = strtolower($matches[2]);
+            }
+            return;
+        }
+
+        $this->attributes['color'] = $texto;
+    }
+
+    public function setHexAttribute($value): void
+    {
+        $limpio = trim((string) $value);
+        if (preg_match('/^#[0-9A-Fa-f]{6}$/', $limpio)) {
+            $this->attributes['hex'] = strtolower($limpio);
+            return;
+        }
+
+        $this->attributes['hex'] = null;
+    }
 
     public function producto()
     {

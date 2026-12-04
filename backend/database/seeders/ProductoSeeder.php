@@ -21,11 +21,11 @@ class ProductoSeeder extends Seeder
                 'stock_minimo' => 4,
                 'imagen' => '/uploads/productos/prod-blusa-chiffon.svg',
                 'variantes' => [
-                    ['sku' => 'BLU-001-S-FUC', 'talla' => 'S', 'color' => 'Fucsia Intenso (#f70071)', 'stock' => 8],
-                    ['sku' => 'BLU-001-M-MAG', 'talla' => 'M', 'color' => 'Magenta Vibrante (#ff1b82)', 'stock' => 12],
-                    ['sku' => 'BLU-001-M-RCH', 'talla' => 'M', 'color' => 'Rosa Chicle (#ff5aa4)', 'stock' => 7],
-                    ['sku' => 'BLU-001-L-RPA', 'talla' => 'L', 'color' => 'Rosa Pastel (#ff96c5)', 'stock' => 6],
-                    ['sku' => 'BLU-001-XL-RCL', 'talla' => 'XL', 'color' => 'Rosa Claro (#ffc0dc)', 'stock' => 5],
+                    ['sku' => 'BLU-001-S-FUC', 'talla' => 'S', 'color' => 'Fucsia Intenso', 'hex' => '#f70071', 'stock' => 8],
+                    ['sku' => 'BLU-001-M-MAG', 'talla' => 'M', 'color' => 'Magenta Vibrante', 'hex' => '#ff1b82', 'stock' => 12],
+                    ['sku' => 'BLU-001-M-RCH', 'talla' => 'M', 'color' => 'Rosa Chicle', 'hex' => '#ff5aa4', 'stock' => 7],
+                    ['sku' => 'BLU-001-L-RPA', 'talla' => 'L', 'color' => 'Rosa Pastel', 'hex' => '#ff96c5', 'stock' => 6],
+                    ['sku' => 'BLU-001-XL-RCL', 'talla' => 'XL', 'color' => 'Rosa Claro', 'hex' => '#ffc0dc', 'stock' => 5],
                 ]
             ],
             [
@@ -134,6 +134,7 @@ class ProductoSeeder extends Seeder
                         'id_producto' => $producto->id_producto,
                         'talla' => $v['talla'],
                         'color' => $v['color'],
+                        'hex' => $v['hex'] ?? null,
                         'stock_actual' => $v['stock'],
                         'estado' => true,
                     ]

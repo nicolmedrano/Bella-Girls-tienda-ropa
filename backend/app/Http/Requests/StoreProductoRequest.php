@@ -14,7 +14,6 @@ class StoreProductoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'codigo' => 'required|string|max:50|unique:productos,codigo',
             'nombre' => 'required|string|max:150',
             'descripcion' => 'nullable|string',
             'id_categoria' => 'required|exists:categorias,id_categoria',
@@ -25,6 +24,7 @@ class StoreProductoRequest extends FormRequest
             'variantes' => 'nullable|array',
             'variantes.*.talla' => 'nullable|string|max:10',
             'variantes.*.color' => 'required_with:variantes|string|max:50',
+            'variantes.*.hex' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'variantes.*.stock' => 'required_with:variantes|integer|min:0',
         ];
     }
@@ -32,8 +32,6 @@ class StoreProductoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'codigo.required' => 'El código del producto es obligatorio.',
-            'codigo.unique' => 'Este código de producto ya se encuentra registrado.',
             'nombre.required' => 'El nombre de la prenda es obligatorio.',
             'id_categoria.required' => 'Debe seleccionar una categoría.',
             'precio_venta.required' => 'El precio de venta es obligatorio.',
