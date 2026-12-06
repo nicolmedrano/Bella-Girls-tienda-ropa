@@ -1,10 +1,11 @@
 export function formatMoney(value) {
   const num = Number(value ?? 0);
-  if (Number.isNaN(num)) return 'Bs 0.00';
-  return `Bs ${num.toLocaleString('es-BO', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  if (Number.isNaN(num)) return 'Bs 0,00';
+  const sign = num < 0 ? '-' : '';
+  const abs = Math.abs(num);
+  const [intPart, decPart] = abs.toFixed(2).split('.');
+  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${sign}Bs ${formattedInt},${decPart}`;
 }
 
 export function formatDate(value, withTime = false) {
@@ -13,6 +14,7 @@ export function formatDate(value, withTime = false) {
   if (Number.isNaN(date.getTime())) return '-';
   if (withTime) {
     return date.toLocaleString('es-BO', {
+      timeZone: 'America/La_Paz',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -21,6 +23,7 @@ export function formatDate(value, withTime = false) {
     });
   }
   return date.toLocaleDateString('es-BO', {
+    timeZone: 'America/La_Paz',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

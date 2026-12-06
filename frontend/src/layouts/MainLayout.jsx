@@ -145,6 +145,11 @@ export default function MainLayout() {
             {!colapsadoDesktop && <span>Productos</span>}
           </NavLink>
 
+          <NavLink to="/pagos" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
+            <CreditCard size={20} className="shrink-0" />
+            {!colapsadoDesktop && <span>Arqueo Diario</span>}
+          </NavLink>
+
           {esAdmin && (
             <>
               {!colapsadoDesktop && (
@@ -166,11 +171,6 @@ export default function MainLayout() {
               <NavLink to="/proveedores" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
                 <Truck size={20} className="shrink-0" />
                 {!colapsadoDesktop && <span>Proveedores</span>}
-              </NavLink>
-
-              <NavLink to="/pagos" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-                <CreditCard size={20} className="shrink-0" />
-                {!colapsadoDesktop && <span>Arqueo de Pagos</span>}
               </NavLink>
 
               <NavLink to="/usuarios" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
