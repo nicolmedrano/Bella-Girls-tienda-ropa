@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ban, Plus, Receipt, Search, ShoppingBag, X } from 'lucide-react';
 import api from '../../api/client';
-import { extractApiError, formatDate, formatMoney } from '../../utils/formatters';
+import { extractApiError, formatDate, formatMoney, METODOS_PAGO_LABELS } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Pagination from '../../components/ui/Pagination';
 import Badge from '../../components/ui/Badge';
@@ -191,7 +191,9 @@ export default function VentasHistorialPage() {
                 </tr>
               ) : (
                 ventas.map((v) => {
-                  const metodo = v.pagos?.[0]?.metodo || 'efectivo';
+                  const pagoPrincipal = v.pagos?.[0];
+                  const metodo = pagoPrincipal?.metodo || 'efectivo';
+                  const referencia = pagoPrincipal?.referencia || '';
                   const cantItems = (v.detalles || []).reduce((acc, d) => acc + Number(d.cantidad || 0), 0);
 
                   return (
@@ -214,8 +216,13 @@ export default function VentasHistorialPage() {
                           <span className="text-muted">Público General</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 capitalize text-xs font-semibold text-wine">
-                        {metodo}
+                      <td className="px-4 py-3.5 text-xs font-semibold text-wine">
+                        <p>{METODOS_PAGO_LABELS[metodo] || metodo}</p>
+                        {referencia && (
+                          <p className="font-mono text-[11px] font-normal text-muted truncate max-w-[160px]" title={referencia}>
+                            Ref: {referencia}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 text-center font-semibold text-wine">
                         {cantItems} u.

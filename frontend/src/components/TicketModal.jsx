@@ -1,6 +1,6 @@
 import { Printer } from 'lucide-react';
 import Modal from './ui/Modal';
-import { formatDate, formatMoney } from '../utils/formatters';
+import { formatDate, formatMoney, METODOS_PAGO_LABELS } from '../utils/formatters';
 
 export default function TicketModal({ venta, onClose }) {
   if (!venta) return null;
@@ -66,10 +66,22 @@ export default function TicketModal({ venta, onClose }) {
             </span>
           </div>
           {pagoPrincipal && (
-            <div className="flex justify-between">
-              <span className="text-muted">Método de pago:</span>
-              <span className="font-semibold uppercase">{pagoPrincipal.metodo}</span>
-            </div>
+            <>
+              <div className="flex justify-between">
+                <span className="text-muted">Método de pago:</span>
+                <span className="font-semibold">
+                  {METODOS_PAGO_LABELS[pagoPrincipal.metodo] || pagoPrincipal.metodo}
+                </span>
+              </div>
+              {pagoPrincipal.referencia && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted">Referencia:</span>
+                  <span className="font-semibold break-all text-right">
+                    {pagoPrincipal.referencia}
+                  </span>
+                </div>
+              )}
+            </>
           )}
           {venta.estado === 'anulada' && (
             <div className="mt-1 rounded bg-danger-bg text-danger text-center py-1 font-bold uppercase">

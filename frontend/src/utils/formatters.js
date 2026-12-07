@@ -72,6 +72,17 @@ export function imagenUrl(ruta) {
   return `/storage/${relativa}`;
 }
 
+export const METODOS_PAGO_OPCIONES = [
+  { id: 'efectivo', label: 'Efectivo' },
+  { id: 'qr', label: 'QR / Banco' },
+  { id: 'tarjeta', label: 'Tarjeta' },
+  { id: 'transferencia', label: 'Transferencia' },
+];
+
+export const METODOS_PAGO_LABELS = Object.fromEntries(
+  METODOS_PAGO_OPCIONES.map((m) => [m.id, m.label])
+);
+
 export function extractApiError(err, fallback = 'Ocurrió un error al procesar la solicitud.') {
   if (err?.response?.data?.errors) {
     const firstKey = Object.keys(err.response.data.errors)[0];
@@ -79,5 +90,19 @@ export function extractApiError(err, fallback = 'Ocurrió un error al procesar l
       return err.response.data.errors[firstKey][0];
     }
   }
-  return err?.response?.data?.message || err?.message || fallback;
+
+  const backendMessage = err?.response?.data?.message;
+  if (typeof backendMessage === 'string' && backendMessage.trim()) {
+    return backendMessage.trim();
+  }
+
+  if (!err?.response) {
+    return 'No se pudo conectar con el servidor. Verifica tu conexión e inténtalo nuevamente.';
+  }
+
+  if (err.response.status >= 500) {
+    return 'Ocurrió un error interno en el servidor. Inténtalo nuevamente.';
+  }
+
+  return fallback;
 }

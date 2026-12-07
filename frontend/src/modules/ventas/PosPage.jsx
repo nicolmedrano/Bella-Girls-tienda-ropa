@@ -18,19 +18,32 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { extractApiError, formatDate, formatMoney, formatNumber, imagenUrl } from '../../utils/formatters';
+import {
+  extractApiError,
+  formatDate,
+  formatMoney,
+  formatNumber,
+  imagenUrl,
+  METODOS_PAGO_LABELS,
+  METODOS_PAGO_OPCIONES,
+} from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import ColorSwatch from '../../components/ui/ColorSwatch';
 import TicketModal from '../../components/TicketModal';
 
-const METODOS_PAGO = [
-  { id: 'efectivo', label: 'Efectivo', icono: Banknote },
-  { id: 'qr', label: 'QR / Banco', icono: QrCode },
-  { id: 'tarjeta', label: 'Tarjeta', icono: CreditCard },
-  { id: 'transferencia', label: 'Transferencia', icono: CheckCircle2 },
-];
+const ICONOS_METODO_PAGO = {
+  efectivo: Banknote,
+  qr: QrCode,
+  tarjeta: CreditCard,
+  transferencia: CheckCircle2,
+};
+
+const METODOS_PAGO = METODOS_PAGO_OPCIONES.map((m) => ({
+  ...m,
+  icono: ICONOS_METODO_PAGO[m.id] || Banknote,
+}));
 
 const BILLETES_BOLIVIA = [10, 20, 50, 100, 200];
 
@@ -53,7 +66,7 @@ function construirEnlaceWhatsappVenta(venta) {
   if (digitos.length === 8) digitos = `591${digitos}`;
 
   const metodo =
-    METODOS_PAGO.find((m) => m.id === venta?.pagos?.[0]?.metodo)?.label ||
+    METODOS_PAGO_LABELS[venta?.pagos?.[0]?.metodo] ||
     venta?.pagos?.[0]?.metodo ||
     'Efectivo';
 
@@ -1478,9 +1491,17 @@ export default function PosPage() {
                   : 'Público General'}
               </strong>{' '}
               · Método:{' '}
-              <strong className="text-wine uppercase">
-                {ventaCompletada.pagos?.[0]?.metodo || 'efectivo'}
+              <strong className="text-wine">
+                {METODOS_PAGO_LABELS[ventaCompletada.pagos?.[0]?.metodo] ||
+                  ventaCompletada.pagos?.[0]?.metodo ||
+                  'Efectivo'}
               </strong>
+              {ventaCompletada.pagos?.[0]?.referencia && (
+                <>
+                  {' '}
+                  · Ref: <strong className="font-mono text-wine">{ventaCompletada.pagos[0].referencia}</strong>
+                </>
+              )}
             </p>
           </div>
         )}
