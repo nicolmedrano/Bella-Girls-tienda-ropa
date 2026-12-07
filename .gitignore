@@ -28,3 +28,5 @@
 !/backend/storage/app/public/productos/.gitignore
 .cloudflare_tunnel_token
 *.tunnel.token
+/CREDENCIALES.md
+CREDENCIALES*.md
