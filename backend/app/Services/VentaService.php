@@ -382,11 +382,15 @@ class VentaService
      */
     private function registrarPago(Venta $venta, float $monto, array $datos): Pago
     {
+        $ref = isset($datos['referencia_pago']) && is_scalar($datos['referencia_pago'])
+            ? trim((string) $datos['referencia_pago'])
+            : '';
+
         return Pago::create([
             'id_venta' => $venta->id_venta,
             'monto' => $monto,
             'metodo' => $datos['metodo_pago'],
-            'referencia' => $datos['referencia_pago'] ?? null,
+            'referencia' => $ref !== '' ? mb_substr($ref, 0, 100) : null,
             'estado' => 'completado',
             'fecha_pago' => now(),
         ]);

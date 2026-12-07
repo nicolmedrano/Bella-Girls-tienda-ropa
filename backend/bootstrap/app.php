@@ -98,8 +98,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error interno del servidor.',
-                    'error' => config('app.debug') ? $e->getMessage() : null,
+                    'message' => 'Ocurrió un error interno al procesar la solicitud. Inténtalo nuevamente.',
                 ], 500);
             }
         });

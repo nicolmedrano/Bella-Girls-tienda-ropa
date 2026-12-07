@@ -71,6 +71,7 @@ class VentaController extends Controller
             'clientes' => $clientes,
             'productos' => $productos,
             'config_cobro' => [
+                'metodos_pago' => config('ventas.metodos_pago', ['efectivo', 'qr', 'tarjeta', 'transferencia']),
                 'descuento_max_vendedor_porcentaje' => (float) config('ventas.descuento_max_vendedor_porcentaje', 20),
             ],
         ], 200);
