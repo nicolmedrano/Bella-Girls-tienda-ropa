@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import api from '../../api/client';
-import { extractApiError, resolveImgUrl } from '../../utils/formatters';
+import { extractApiError, imagenUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import ColorSwatch from '../../components/ui/ColorSwatch';
 
@@ -61,7 +61,7 @@ export default function ProductoFormPage() {
             stock_minimo: String(p.stock_minimo ?? 5),
             estado: Boolean(p.estado),
           });
-          setPreviewUrl(resolveImgUrl(p.imagen_url, p.imagen));
+          setPreviewUrl(imagenUrl(p.imagen_url || p.imagen));
           setConservarImagen(Boolean(p.imagen));
         } else {
           const res = await api.get('/productos');
@@ -126,12 +126,35 @@ export default function ProductoFormPage() {
   const manejarImagen = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+    const maxBytes = 5 * 1024 * 1024;
+
+    if (!tiposPermitidos.includes(file.type)) {
+      toast.error('Formato no permitido. Solo se aceptan imágenes JPG, JPEG, PNG o WEBP.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > maxBytes) {
+      toast.error('La imagen supera el tamaño máximo permitido de 5 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
+
     setArchivoImagen(file);
     setConservarImagen(true);
     setPreviewUrl(URL.createObjectURL(file));
   };
 
   const quitarImagen = () => {
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
     setArchivoImagen(null);
     setPreviewUrl(null);
     setConservarImagen(false);
@@ -240,7 +263,12 @@ export default function ProductoFormPage() {
             <div className="relative w-full aspect-[4/5] rounded-2xl border-2 border-dashed border-line bg-peach-light/40 overflow-hidden flex items-center justify-center">
               {previewUrl ? (
                 <>
-                  <img src={previewUrl} alt="Vista previa" className="w-full h-full object-cover" />
+                  <img
+                    src={previewUrl}
+                    alt="Vista previa"
+                    onError={() => setPreviewUrl(null)}
+                    className="w-full h-full object-cover"
+                  />
                   <button
                     type="button"
                     onClick={quitarImagen}

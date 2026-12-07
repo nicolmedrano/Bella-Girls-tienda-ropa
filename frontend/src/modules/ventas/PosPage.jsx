@@ -1,20 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Banknote,
   CheckCircle2,
   CreditCard,
+  MessageCircle,
   Minus,
   Plus,
+  Printer,
   QrCode,
   Search,
   Shirt,
   ShoppingCart,
   Trash2,
   UserCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import api from '../../api/client';
-import { extractApiError, formatMoney, resolveImgUrl } from '../../utils/formatters';
+import { useAuth } from '../../context/AuthContext';
+import { extractApiError, formatDate, formatMoney, formatNumber, imagenUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
@@ -27,6 +31,63 @@ const METODOS_PAGO = [
   { id: 'tarjeta', label: 'Tarjeta', icono: CreditCard },
   { id: 'transferencia', label: 'Transferencia', icono: CheckCircle2 },
 ];
+
+const BILLETES_BOLIVIA = [10, 20, 50, 100, 200];
+
+const REGEX_DECIMAL_2 = /^\d+(?:[.,]\d{1,2})?$/;
+
+function redondear2(valor) {
+  const num = Number(valor || 0);
+  if (Number.isNaN(num)) return 0;
+  return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+function formatearInputDecimal(num) {
+  return redondear2(num).toFixed(2).replace('.', ',');
+}
+
+function construirEnlaceWhatsappVenta(venta) {
+  const telRaw = venta?.cliente?.whatsapp_numero || venta?.cliente?.telefono || '';
+  let digitos = String(telRaw).replace(/\D/g, '');
+  if (!digitos) return null;
+  if (digitos.length === 8) digitos = `591${digitos}`;
+
+  const metodo =
+    METODOS_PAGO.find((m) => m.id === venta?.pagos?.[0]?.metodo)?.label ||
+    venta?.pagos?.[0]?.metodo ||
+    'Efectivo';
+
+  const lineas = [
+    `*Bella Girls Boutique* 🌸`,
+    `Comprobante *#${venta.numero_factura}*`,
+    `Fecha: ${formatDate(venta.fecha_venta, true)}`,
+    ``,
+    `*Detalle:*`,
+    ...(venta.detalles || []).map(
+      (d) =>
+        `• ${d.cantidad}x ${d.variante?.producto?.nombre || 'Prenda'} (${d.variante?.talla} · ${d.variante?.color}) — ${formatMoney(d.subtotal)}`
+    ),
+    ``,
+    `Subtotal: ${formatMoney(venta.subtotal)}`,
+  ];
+
+  if (Number(venta.descuento || 0) > 0) {
+    lineas.push(`Descuento: - ${formatMoney(venta.descuento)}`);
+  }
+
+  lineas.push(`*Total: ${formatMoney(venta.total)}*`);
+  lineas.push(`Método de pago: ${metodo}`);
+
+  if (venta.monto_recibido !== null && venta.monto_recibido !== undefined) {
+    lineas.push(`Recibido: ${formatMoney(venta.monto_recibido)}`);
+  }
+  if (Number(venta.cambio_devuelto || 0) > 0) {
+    lineas.push(`Cambio: ${formatMoney(venta.cambio_devuelto)}`);
+  }
+
+  lineas.push(``, `¡Gracias por tu compra! ✨`);
+  return `https://wa.me/${digitos}?text=${encodeURIComponent(lineas.join('\n'))}`;
+}
 
 const ORDEN_TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'ÚNICA', 'UNICA'];
 
@@ -41,7 +102,11 @@ function ordenarTallas(a, b) {
 
 function PosProductoCard({ prod, onSelect }) {
   const [imgError, setImgError] = useState(false);
-  const src = resolveImgUrl(prod.imagen_url, prod.imagen);
+  const src = imagenUrl(prod.imagen_url || prod.imagen);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   const variantesActivas = (prod.variantes || []).filter((v) => v.estado !== false);
   const stockTotal = variantesActivas.reduce(
@@ -110,6 +175,7 @@ function PosProductoCard({ prod, onSelect }) {
 
 export default function PosPage() {
   const toast = useToast();
+  const { esAdmin } = useAuth();
 
   const [clientes, setClientes] = useState([]);
   const [productos, setProductos] = useState([]);
@@ -121,19 +187,32 @@ export default function PosPage() {
 
   // Selector de variante (modal compacto)
   const [productoModal, setProductoModal] = useState(null);
+  const [modalImgError, setModalImgError] = useState(false);
   const [tallaElegida, setTallaElegida] = useState('');
   const [varianteElegidaId, setVarianteElegidaId] = useState(null);
   const [cantidadModal, setCantidadModal] = useState(1);
 
   // Carrito y cobro
   const [carrito, setCarrito] = useState([]);
+  const [confirmarVaciar, setConfirmarVaciar] = useState(false);
   const [idCliente, setIdCliente] = useState('');
-  const [descuento, setDescuento] = useState('0');
+  const [descuentoTipo, setDescuentoTipo] = useState('bs');
+  const [descuento, setDescuento] = useState('');
+  const [motivoDescuento, setMotivoDescuento] = useState('');
+  const [descuentoMaxVendedor, setDescuentoMaxVendedor] = useState(20);
   const [metodoPago, setMetodoPago] = useState('efectivo');
   const [referenciaPago, setReferenciaPago] = useState('');
   const [montoRecibido, setMontoRecibido] = useState('');
 
+  // Mini-modal clienta rápida
+  const [modalNuevaClienta, setModalNuevaClienta] = useState(false);
+  const [nuevaClientaForm, setNuevaClientaForm] = useState({ nombre: '', telefono: '' });
+  const [guardandoClienta, setGuardandoClienta] = useState(false);
+  const [errorClienta, setErrorClienta] = useState('');
+
   const [procesando, setProcesando] = useState(false);
+  const procesandoRef = useRef(false);
+  const [ventaCompletada, setVentaCompletada] = useState(null);
   const [ventaTicket, setVentaTicket] = useState(null);
 
   const cargarDatos = async () => {
@@ -142,6 +221,9 @@ export default function PosPage() {
       const res = await api.get('/ventas/pos-datos');
       setClientes(res.data.clientes || []);
       setProductos(res.data.productos || []);
+      if (res.data.config_cobro?.descuento_max_vendedor_porcentaje !== undefined) {
+        setDescuentoMaxVendedor(Number(res.data.config_cobro.descuento_max_vendedor_porcentaje));
+      }
     } catch (err) {
       toast.error(extractApiError(err, 'No se pudo inicializar el Punto de Venta.'));
     } finally {
@@ -240,6 +322,7 @@ export default function PosPage() {
       variantesDeTalla.find((v) => Number(v.stock_actual) > 0) || variantesDeTalla[0];
 
     setProductoModal(prod);
+    setModalImgError(false);
     setTallaElegida(primeraTallaConStock);
     setVarianteElegidaId(primeraVariante?.id_variante ?? null);
     setCantidadModal(1);
@@ -340,38 +423,244 @@ export default function PosPage() {
   };
 
   const quitarItem = (idVariante) => {
-    setCarrito((prev) => prev.filter((item) => item.id_variante !== idVariante));
+    setCarrito((prev) => {
+      const next = prev.filter((item) => item.id_variante !== idVariante);
+      if (next.length === 0) setConfirmarVaciar(false);
+      return next;
+    });
   };
 
-  const subtotal = useMemo(
-    () => carrito.reduce((acc, item) => acc + item.precio * item.cantidad, 0),
+  const vaciarCarrito = () => {
+    setCarrito([]);
+    setConfirmarVaciar(false);
+    setDescuento('');
+    setMotivoDescuento('');
+    setMontoRecibido('');
+  };
+
+  const totalPrendas = useMemo(
+    () => carrito.reduce((acc, item) => acc + item.cantidad, 0),
     [carrito]
   );
 
-  const descuentoNum = Math.max(0, Math.min(subtotal, Number(descuento || 0)));
-  const total = Math.max(0, subtotal - descuentoNum);
-  const cambio =
-    metodoPago === 'efectivo' && montoRecibido !== ''
-      ? Math.max(0, Number(montoRecibido) - total)
-      : 0;
+  const subtotal = useMemo(
+    () => redondear2(carrito.reduce((acc, item) => acc + redondear2(item.precio * item.cantidad), 0)),
+    [carrito]
+  );
+
+  const descuentoEstado = useMemo(() => {
+    const raw = String(descuento || '').trim();
+    if (raw === '') {
+      return { valido: true, valor: 0, montoBs: 0, error: '' };
+    }
+
+    if (!REGEX_DECIMAL_2.test(raw)) {
+      return {
+        valido: false,
+        valor: 0,
+        montoBs: 0,
+        error: 'Ingresa un monto válido (no negativo, máximo 2 decimales).',
+      };
+    }
+
+    const valor = redondear2(raw.replace(',', '.'));
+    if (valor < 0) {
+      return { valido: false, valor: 0, montoBs: 0, error: 'El descuento no puede ser negativo.' };
+    }
+
+    if (descuentoTipo === 'porcentaje') {
+      if (valor > 100) {
+        return {
+          valido: false,
+          valor,
+          montoBs: 0,
+          error: 'El porcentaje debe estar entre 0 y 100.',
+        };
+      }
+      const montoBs = redondear2(subtotal * (valor / 100));
+      if (!esAdmin && valor > 0 && valor > descuentoMaxVendedor + 0.0001) {
+        return {
+          valido: false,
+          valor,
+          montoBs,
+          error: `Descuentos mayores al ${formatNumber(descuentoMaxVendedor)} % requieren rol Administrador.`,
+        };
+      }
+      return { valido: true, valor, montoBs, error: '' };
+    }
+
+    // Tipo Bs
+    if (valor > subtotal) {
+      return {
+        valido: false,
+        valor,
+        montoBs: 0,
+        error: 'El descuento no puede superar el subtotal.',
+      };
+    }
+    const porcentajeEquivalente = subtotal > 0 ? (valor / subtotal) * 100 : 0;
+    if (!esAdmin && valor > 0 && porcentajeEquivalente > descuentoMaxVendedor + 0.0001) {
+      return {
+        valido: false,
+        valor,
+        montoBs: valor,
+        error: `Descuentos mayores al ${formatNumber(descuentoMaxVendedor)} % requieren rol Administrador.`,
+      };
+    }
+
+    return { valido: true, valor, montoBs: valor, error: '' };
+  }, [descuento, descuentoTipo, subtotal, esAdmin, descuentoMaxVendedor]);
+
+  const descuentoNum = carrito.length === 0 ? 0 : descuentoEstado.montoBs;
+  const total = carrito.length === 0 ? 0 : redondear2(Math.max(0, subtotal - descuentoNum));
+
+  const recibidoEstado = useMemo(() => {
+    if (metodoPago !== 'efectivo' || carrito.length === 0) {
+      return { valido: true, valor: 0, cambio: 0, falta: 0, vacio: true, error: '' };
+    }
+
+    const raw = String(montoRecibido || '').trim();
+    if (raw === '') {
+      return {
+        valido: false,
+        valor: 0,
+        cambio: 0,
+        falta: total,
+        vacio: true,
+        error: '',
+      };
+    }
+
+    if (!REGEX_DECIMAL_2.test(raw)) {
+      return {
+        valido: false,
+        valor: 0,
+        cambio: 0,
+        falta: total,
+        vacio: false,
+        error: 'Ingresa un monto válido (máximo 2 decimales).',
+      };
+    }
+
+    const valor = redondear2(raw.replace(',', '.'));
+    if (valor < total) {
+      return {
+        valido: false,
+        valor,
+        cambio: 0,
+        falta: redondear2(total - valor),
+        vacio: false,
+        error: '',
+      };
+    }
+
+    return {
+      valido: true,
+      valor,
+      cambio: redondear2(valor - total),
+      falta: 0,
+      vacio: false,
+      error: '',
+    };
+  }, [metodoPago, montoRecibido, carrito.length, total]);
+
+  const puedeConfirmar =
+    !procesando &&
+    carrito.length > 0 &&
+    descuentoEstado.valido &&
+    (metodoPago !== 'efectivo' || recibidoEstado.valido);
+
+  const seleccionarMetodoPago = (nuevoMetodo) => {
+    setMetodoPago(nuevoMetodo);
+    setMontoRecibido('');
+    if (nuevoMetodo === 'efectivo') {
+      setReferenciaPago('');
+    }
+  };
+
+  const aplicarExacto = () => {
+    setMontoRecibido(formatearInputDecimal(total));
+  };
+
+  const sumarBillete = (billete) => {
+    const raw = String(montoRecibido || '').trim().replace(',', '.');
+    const actual = raw !== '' && REGEX_DECIMAL_2.test(raw) ? redondear2(raw) : 0;
+    setMontoRecibido(formatearInputDecimal(actual + billete));
+  };
+
+  const guardarClientaRapida = async (e) => {
+    e.preventDefault();
+    const nombreLimpio = nuevaClientaForm.nombre.trim();
+    const telefonoLimpio = nuevaClientaForm.telefono.trim();
+
+    if (!nombreLimpio) {
+      setErrorClienta('El nombre es obligatorio.');
+      return;
+    }
+    if (!telefonoLimpio) {
+      setErrorClienta('El teléfono es obligatorio.');
+      return;
+    }
+
+    const partes = nombreLimpio.split(/\s+/);
+    const nombre = partes[0];
+    const apellido = partes.slice(1).join(' ');
+
+    setGuardandoClienta(true);
+    setErrorClienta('');
+    try {
+      const res = await api.post('/clientes', {
+        nombre,
+        apellido,
+        telefono: telefonoLimpio,
+        origen: 'tienda_fisica',
+        canal_preferido: 'whatsapp',
+        rapido: true,
+      });
+
+      const creada = res.data.cliente;
+      setClientes((prev) => [creada, ...prev]);
+      setIdCliente(String(creada.id_cliente));
+      setModalNuevaClienta(false);
+      setNuevaClientaForm({ nombre: '', telefono: '' });
+      toast.exito(res.data.message);
+    } catch (err) {
+      setErrorClienta(extractApiError(err, 'No se pudo registrar la clienta.'));
+    } finally {
+      setGuardandoClienta(false);
+    }
+  };
 
   const confirmarVenta = async () => {
+    if (procesandoRef.current) return;
+
     if (carrito.length === 0) {
       toast.error('Agrega al menos una prenda al carrito para cobrar.');
       return;
     }
-    if (metodoPago === 'efectivo' && montoRecibido !== '' && Number(montoRecibido) < total) {
-      toast.error('El monto recibido en efectivo es menor al total a cobrar.');
+    if (!descuentoEstado.valido) {
+      toast.error(descuentoEstado.error || 'Revisa el descuento ingresado.');
+      return;
+    }
+    if (metodoPago === 'efectivo' && !recibidoEstado.valido) {
+      toast.error(
+        recibidoEstado.error ||
+          `Ingresa el monto recibido en efectivo (mínimo ${formatMoney(total)}).`
+      );
       return;
     }
 
+    procesandoRef.current = true;
     setProcesando(true);
     try {
       const payload = {
         id_cliente: idCliente ? Number(idCliente) : null,
-        descuento: descuentoNum,
+        descuento_tipo: descuentoTipo,
+        descuento_valor: descuentoEstado.valor,
+        motivo_descuento: descuentoNum > 0 ? (motivoDescuento.trim() || null) : null,
         metodo_pago: metodoPago,
-        referencia_pago: referenciaPago.trim() || null,
+        monto_recibido: metodoPago === 'efectivo' ? recibidoEstado.valor : null,
+        referencia_pago: metodoPago !== 'efectivo' ? (referenciaPago.trim() || null) : null,
         items: carrito.map((item) => ({
           id_variante: item.id_variante,
           cantidad: item.cantidad,
@@ -379,10 +668,13 @@ export default function PosPage() {
       };
 
       const res = await api.post('/ventas', payload);
-      toast.exito(res.data.message);
-      setVentaTicket(res.data.venta);
+      setVentaCompletada(res.data.venta);
       setCarrito([]);
-      setDescuento('0');
+      setConfirmarVaciar(false);
+      setDescuentoTipo('bs');
+      setDescuento('');
+      setMotivoDescuento('');
+      setMetodoPago('efectivo');
       setReferenciaPago('');
       setMontoRecibido('');
       setIdCliente('');
@@ -390,6 +682,7 @@ export default function PosPage() {
     } catch (err) {
       toast.error(extractApiError(err, 'No se pudo completar la venta.'));
     } finally {
+      procesandoRef.current = false;
       setProcesando(false);
     }
   };
@@ -471,34 +764,87 @@ export default function PosPage() {
 
         {/* Ticket / Carrito derecha */}
         <div className="lg:col-span-5 xl:col-span-4 card-boutique overflow-hidden sticky top-20">
-          <div className="px-5 py-4 bg-gradient-to-r from-[#FAD9E6] to-[#FFE7D4] border-b border-line flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShoppingCart className="w-5 h-5 text-primary" />
-              <h2 className="font-serif text-lg font-bold text-wine">Resumen de Cobro</h2>
+          <div className="px-5 py-4 bg-gradient-to-r from-[#FAD9E6] to-[#FFE7D4] border-b border-line flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShoppingCart className="w-5 h-5 text-primary shrink-0" />
+              <h2 className="font-serif text-lg font-bold text-wine truncate">Resumen de Cobro</h2>
             </div>
-            <Badge variante="primary">
-              {carrito.reduce((a, b) => a + b.cantidad, 0)} prendas
-            </Badge>
+            <div className="flex items-center gap-2 shrink-0">
+              {carrito.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmarVaciar(true)}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/80 border border-line px-2.5 py-1 text-[11px] font-bold text-danger hover:bg-danger-bg transition"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  Vaciar
+                </button>
+              )}
+              <Badge variante="primary">
+                {totalPrendas} {totalPrendas === 1 ? 'prenda' : 'prendas'}
+              </Badge>
+            </div>
           </div>
+
+          {confirmarVaciar && carrito.length > 0 && (
+            <div
+              role="alert"
+              className="px-4 py-2.5 bg-danger-bg border-b border-danger/20 flex items-center justify-between gap-2 text-xs"
+            >
+              <span className="font-bold text-danger">¿Vaciar el carrito?</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setConfirmarVaciar(false)}
+                  className="rounded-lg bg-white border border-line px-2.5 py-1 font-semibold text-wine hover:bg-peach-light transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={vaciarCarrito}
+                  className="rounded-lg bg-danger px-2.5 py-1 font-bold text-white hover:opacity-90 transition"
+                >
+                  Sí, vaciar
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="p-4 space-y-4">
             {/* Clienta */}
             <div>
-              <label className="label-boutique flex items-center gap-1.5">
+              <label htmlFor="pos-cliente" className="label-boutique flex items-center gap-1.5">
                 <UserCheck className="w-3.5 h-3.5 text-primary" /> Clienta (Opcional)
               </label>
-              <select
-                value={idCliente}
-                onChange={(e) => setIdCliente(e.target.value)}
-                className="input-boutique"
-              >
-                <option value="">Público General</option>
-                {clientes.map((c) => (
-                  <option key={c.id_cliente} value={c.id_cliente}>
-                    {c.nombre_completo} {c.telefono ? `(${c.telefono})` : ''}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                <select
+                  id="pos-cliente"
+                  value={idCliente}
+                  onChange={(e) => setIdCliente(e.target.value)}
+                  className="input-boutique flex-1 min-w-0"
+                >
+                  <option value="">Público General</option>
+                  {clientes.map((c) => (
+                    <option key={c.id_cliente} value={c.id_cliente}>
+                      {c.nombre_completo} {c.telefono ? `(${c.telefono})` : ''}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorClienta('');
+                    setNuevaClientaForm({ nombre: '', telefono: '' });
+                    setModalNuevaClienta(true);
+                  }}
+                  title="Registrar nueva clienta rápida"
+                  className="inline-flex items-center gap-1 rounded-xl border border-primary/40 bg-peach-light/70 px-3 py-2.5 text-xs font-bold text-primary hover:bg-grad-accent hover:text-white hover:border-transparent transition shrink-0"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  + Nueva
+                </button>
+              </div>
             </div>
 
             {/* Ítems del carrito */}
@@ -523,6 +869,7 @@ export default function PosPage() {
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
+                        aria-label={`Disminuir cantidad de ${item.nombre}`}
                         onClick={() => cambiarCantidad(item.id_variante, -1)}
                         className="w-6 h-6 rounded-md border border-line bg-white flex items-center justify-center hover:bg-peach-light"
                       >
@@ -531,6 +878,7 @@ export default function PosPage() {
                       <span className="w-6 text-center text-xs font-bold">{item.cantidad}</span>
                       <button
                         type="button"
+                        aria-label={`Aumentar cantidad de ${item.nombre}`}
                         onClick={() => cambiarCantidad(item.id_variante, 1)}
                         className="w-6 h-6 rounded-md border border-line bg-white flex items-center justify-center hover:bg-peach-light"
                       >
@@ -540,12 +888,13 @@ export default function PosPage() {
 
                     <div className="text-right min-w-[72px] shrink-0">
                       <p className="text-xs font-extrabold text-primary">
-                        {formatMoney(item.precio * item.cantidad)}
+                        {formatMoney(redondear2(item.precio * item.cantidad))}
                       </p>
                     </div>
 
                     <button
                       type="button"
+                      aria-label={`Quitar ${item.nombre} del carrito`}
                       onClick={() => quitarItem(item.id_variante)}
                       className="text-muted hover:text-danger p-1 shrink-0"
                     >
@@ -558,8 +907,8 @@ export default function PosPage() {
 
             {/* Método de pago */}
             <div>
-              <label className="label-boutique">Método de pago</label>
-              <div className="grid grid-cols-2 gap-2">
+              <span className="label-boutique">Método de pago</span>
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Método de pago">
                 {METODOS_PAGO.map((m) => {
                   const Icono = m.icono;
                   const activo = metodoPago === m.id;
@@ -567,7 +916,8 @@ export default function PosPage() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setMetodoPago(m.id)}
+                      aria-pressed={activo}
+                      onClick={() => seleccionarMetodoPago(m.id)}
                       className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                         activo
                           ? 'bg-grad-accent text-white border-transparent shadow-sm'
@@ -582,41 +932,152 @@ export default function PosPage() {
               </div>
             </div>
 
-            {/* Descuento + Recibido/Referencia */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* Descuento + Recibido o Referencia */}
+            <div className="space-y-3">
               <div>
-                <label className="label-boutique">Descuento (Bs)</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.50"
-                  value={descuento}
-                  onChange={(e) => setDescuento(e.target.value)}
-                  className="input-boutique"
-                />
+                <label htmlFor="pos-descuento" className="label-boutique">
+                  Descuento ({descuentoTipo === 'porcentaje' ? '%' : 'Bs'})
+                </label>
+                <div className="flex items-stretch gap-2">
+                  <input
+                    id="pos-descuento"
+                    type="text"
+                    inputMode="decimal"
+                    value={descuento}
+                    onChange={(e) => setDescuento(e.target.value)}
+                    placeholder="0,00"
+                    aria-invalid={!descuentoEstado.valido}
+                    aria-describedby={!descuentoEstado.valido ? 'pos-descuento-error' : undefined}
+                    className={`input-boutique flex-1 ${
+                      !descuentoEstado.valido
+                        ? 'border-danger bg-danger-bg/40 focus:border-danger focus:ring-danger/20'
+                        : ''
+                    }`}
+                  />
+                  <div
+                    role="group"
+                    aria-label="Tipo de descuento"
+                    className="inline-flex rounded-xl border border-line bg-appBg p-0.5 shrink-0"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={descuentoTipo === 'bs'}
+                      onClick={() => setDescuentoTipo('bs')}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                        descuentoTipo === 'bs'
+                          ? 'bg-grad-accent text-white shadow-xs'
+                          : 'text-wine hover:bg-peach-light/60'
+                      }`}
+                    >
+                      Bs
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={descuentoTipo === 'porcentaje'}
+                      onClick={() => setDescuentoTipo('porcentaje')}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                        descuentoTipo === 'porcentaje'
+                          ? 'bg-grad-accent text-white shadow-xs'
+                          : 'text-wine hover:bg-peach-light/60'
+                      }`}
+                    >
+                      %
+                    </button>
+                  </div>
+                </div>
+                {!descuentoEstado.valido && (
+                  <p id="pos-descuento-error" role="alert" className="text-xs font-semibold text-danger mt-1">
+                    {descuentoEstado.error}
+                  </p>
+                )}
               </div>
 
-              {metodoPago === 'efectivo' ? (
+              {descuentoNum > 0 && (
                 <div>
-                  <label className="label-boutique">Recibido (Bs)</label>
+                  <label htmlFor="pos-motivo-descuento" className="label-boutique">
+                    Motivo del descuento (opcional)
+                  </label>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.50"
-                    value={montoRecibido}
-                    onChange={(e) => setMontoRecibido(e.target.value)}
-                    placeholder="Opcional"
+                    id="pos-motivo-descuento"
+                    type="text"
+                    maxLength={255}
+                    value={motivoDescuento}
+                    onChange={(e) => setMotivoDescuento(e.target.value)}
+                    placeholder="Ej: Clienta frecuente, promoción..."
                     className="input-boutique"
                   />
                 </div>
+              )}
+
+              {metodoPago === 'efectivo' ? (
+                <div className="space-y-2">
+                  <label htmlFor="pos-monto-recibido" className="label-boutique">
+                    Recibido (Bs) *
+                  </label>
+                  <input
+                    id="pos-monto-recibido"
+                    type="text"
+                    inputMode="decimal"
+                    value={montoRecibido}
+                    onChange={(e) => setMontoRecibido(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (puedeConfirmar) {
+                          confirmarVenta();
+                        }
+                      }
+                    }}
+                    placeholder="0,00"
+                    aria-invalid={Boolean(recibidoEstado.error)}
+                    aria-describedby={recibidoEstado.error ? 'pos-recibido-error' : undefined}
+                    className={`input-boutique ${
+                      recibidoEstado.error
+                        ? 'border-danger bg-danger-bg/40 focus:border-danger focus:ring-danger/20'
+                        : ''
+                    }`}
+                  />
+                  {recibidoEstado.error && (
+                    <p id="pos-recibido-error" role="alert" className="text-xs font-semibold text-danger">
+                      {recibidoEstado.error}
+                    </p>
+                  )}
+
+                  {/* Botones rápidos de efectivo (Exacto + billetes de Bolivia) */}
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={carrito.length === 0}
+                      onClick={aplicarExacto}
+                      className="rounded-lg border border-primary/40 bg-peach-light/80 px-2.5 py-1 text-xs font-bold text-primary hover:bg-grad-accent hover:text-white hover:border-transparent transition disabled:opacity-40"
+                    >
+                      Exacto
+                    </button>
+                    {BILLETES_BOLIVIA.map((billete) => (
+                      <button
+                        key={billete}
+                        type="button"
+                        disabled={carrito.length === 0}
+                        onClick={() => sumarBillete(billete)}
+                        className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-bold text-wine hover:bg-peach-light transition disabled:opacity-40"
+                      >
+                        +{billete}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ) : (
                 <div>
-                  <label className="label-boutique">N° Referencia</label>
+                  <label htmlFor="pos-referencia-pago" className="label-boutique">
+                    N° Referencia (opcional)
+                  </label>
                   <input
+                    id="pos-referencia-pago"
                     type="text"
+                    maxLength={100}
                     value={referenciaPago}
                     onChange={(e) => setReferenciaPago(e.target.value)}
-                    placeholder="Comprobante"
+                    placeholder="N° comprobante o código"
                     className="input-boutique"
                   />
                 </div>
@@ -629,27 +1090,58 @@ export default function PosPage() {
                 <span>Subtotal</span>
                 <span className="font-semibold text-wine">{formatMoney(subtotal)}</span>
               </div>
+
               {descuentoNum > 0 && (
-                <div className="flex justify-between text-primary">
-                  <span>Descuento</span>
+                <div className="flex justify-between text-danger">
+                  <span>
+                    Descuento
+                    {descuentoTipo === 'porcentaje' && descuentoEstado.valor > 0
+                      ? ` (${formatNumber(descuentoEstado.valor)} %)`
+                      : ''}
+                  </span>
                   <span className="font-semibold">- {formatMoney(descuentoNum)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-lg font-extrabold text-wine border-t border-line pt-2">
-                <span>Total a Cobrar</span>
-                <span className="text-primary">{formatMoney(total)}</span>
+
+              <div className="flex justify-between items-baseline border-t border-line pt-2">
+                <span className="font-bold text-wine">Total a Cobrar</span>
+                <span className="text-xl font-extrabold text-primary">{formatMoney(total)}</span>
               </div>
-              {metodoPago === 'efectivo' && montoRecibido !== '' && (
-                <div className="flex justify-between text-xs font-bold text-success pt-1">
-                  <span>Cambio a devolver</span>
-                  <span>{formatMoney(cambio)}</span>
-                </div>
+
+              {metodoPago === 'efectivo' && (
+                <>
+                  <div className="flex justify-between text-xs text-muted pt-1">
+                    <span>Recibido</span>
+                    <span className="font-semibold text-wine">
+                      {formatMoney(carrito.length === 0 ? 0 : recibidoEstado.valor)}
+                    </span>
+                  </div>
+                  {carrito.length > 0 && recibidoEstado.falta > 0 ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex justify-between text-xs font-bold text-danger pt-0.5"
+                    >
+                      <span>Falta</span>
+                      <span>{formatMoney(recibidoEstado.falta)}</span>
+                    </div>
+                  ) : (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex justify-between text-sm font-extrabold text-success pt-0.5"
+                    >
+                      <span>Cambio a devolver</span>
+                      <span>{formatMoney(carrito.length === 0 ? 0 : recibidoEstado.cambio)}</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
             <button
               type="button"
-              disabled={procesando || carrito.length === 0}
+              disabled={!puedeConfirmar}
               onClick={confirmarVenta}
               className="btn-boutique w-full py-3 text-base"
             >
@@ -690,13 +1182,11 @@ export default function PosPage() {
             {/* Cabecera producto */}
             <div className="flex items-center gap-3.5 pb-3 border-b border-line">
               <div className="w-16 h-16 rounded-xl bg-peach-light border border-line overflow-hidden flex items-center justify-center shrink-0">
-                {resolveImgUrl(productoModal.imagen_url, productoModal.imagen) ? (
+                {imagenUrl(productoModal.imagen_url || productoModal.imagen) && !modalImgError ? (
                   <img
-                    src={resolveImgUrl(productoModal.imagen_url, productoModal.imagen)}
+                    src={imagenUrl(productoModal.imagen_url || productoModal.imagen)}
                     alt={productoModal.nombre}
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
+                    onError={() => setModalImgError(true)}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -841,6 +1331,158 @@ export default function PosPage() {
               </div>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* Mini-formulario rápida de nueva clienta */}
+      <Modal
+        abierto={modalNuevaClienta}
+        onClose={() => !guardandoClienta && setModalNuevaClienta(false)}
+        titulo="Nueva Clienta Rápida"
+        subtitulo="Registra y selecciona sin salir del Punto de Venta"
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={guardandoClienta}
+              onClick={() => setModalNuevaClienta(false)}
+              className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-wine hover:bg-peach-light transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="form-pos-nueva-clienta"
+              disabled={guardandoClienta}
+              className="btn-boutique"
+            >
+              {guardandoClienta ? 'Guardando...' : 'Guardar y Seleccionar'}
+            </button>
+          </>
+        }
+      >
+        <form id="form-pos-nueva-clienta" onSubmit={guardarClientaRapida} className="space-y-4">
+          {errorClienta && (
+            <p role="alert" className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-xs font-semibold text-danger">
+              {errorClienta}
+            </p>
+          )}
+          <div>
+            <label htmlFor="pos-nueva-clienta-nombre" className="label-boutique">
+              Nombre completo *
+            </label>
+            <input
+              id="pos-nueva-clienta-nombre"
+              type="text"
+              required
+              autoFocus
+              maxLength={150}
+              value={nuevaClientaForm.nombre}
+              onChange={(e) => setNuevaClientaForm((f) => ({ ...f, nombre: e.target.value }))}
+              placeholder="Ej: Camila Rojas"
+              className="input-boutique"
+            />
+          </div>
+          <div>
+            <label htmlFor="pos-nueva-clienta-tel" className="label-boutique">
+              Teléfono / WhatsApp (+591) *
+            </label>
+            <input
+              id="pos-nueva-clienta-tel"
+              type="tel"
+              inputMode="tel"
+              required
+              maxLength={30}
+              value={nuevaClientaForm.telefono}
+              onChange={(e) => setNuevaClientaForm((f) => ({ ...f, telefono: e.target.value }))}
+              placeholder="Ej: 71234567"
+              className="input-boutique"
+            />
+            <p className="text-[11px] text-muted mt-1">Celular de Bolivia (8 dígitos iniciando en 6 o 7).</p>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal de éxito: Venta registrada */}
+      <Modal
+        abierto={Boolean(ventaCompletada)}
+        onClose={() => setVentaCompletada(null)}
+        titulo="Venta registrada"
+        subtitulo={
+          ventaCompletada
+            ? `Comprobante #${ventaCompletada.numero_factura} · ${formatDate(ventaCompletada.fecha_venta, true)}`
+            : ''
+        }
+        size="sm"
+        footer={
+          <div className="w-full flex flex-wrap items-center justify-end gap-2">
+            {construirEnlaceWhatsappVenta(ventaCompletada) && (
+              <a
+                href={construirEnlaceWhatsappVenta(ventaCompletada)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-success/40 bg-success-bg px-4 py-2 text-sm font-bold text-success hover:bg-success hover:text-white transition"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Enviar por WhatsApp
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setVentaTicket(ventaCompletada);
+                setVentaCompletada(null);
+              }}
+              className="rounded-full border border-primary bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-peach-light transition inline-flex items-center gap-2"
+            >
+              <Printer className="w-4 h-4" />
+              Imprimir ticket
+            </button>
+            <button
+              type="button"
+              onClick={() => setVentaCompletada(null)}
+              className="btn-boutique"
+            >
+              Nueva venta
+            </button>
+          </div>
+        }
+      >
+        {ventaCompletada && (
+          <div className="space-y-4 text-center py-2">
+            <div className="w-14 h-14 mx-auto rounded-full bg-success-bg text-success flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-line bg-appBg p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">Total cobrado</p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-primary mt-1">
+                  {formatMoney(ventaCompletada.total)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-line bg-success-bg/50 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">Cambio a devolver</p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-success mt-1">
+                  {formatMoney(ventaCompletada.cambio_devuelto ?? 0)}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-muted">
+              Clienta:{' '}
+              <strong className="text-wine">
+                {ventaCompletada.cliente
+                  ? `${ventaCompletada.cliente.nombre} ${ventaCompletada.cliente.apellido}`.trim()
+                  : 'Público General'}
+              </strong>{' '}
+              · Método:{' '}
+              <strong className="text-wine uppercase">
+                {ventaCompletada.pagos?.[0]?.metodo || 'efectivo'}
+              </strong>
+            </p>
+          </div>
         )}
       </Modal>
 

@@ -6,6 +6,7 @@ use App\Contracts\NumeradorFactura;
 use App\Models\DetalleVenta;
 use App\Models\Pago;
 use App\Models\ProductoVariante;
+use App\Models\Usuario;
 use App\Models\Venta;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,15 +28,21 @@ class VentaService
     public function registrar(array $datos, int $idUsuario): Venta
     {
         return DB::transaction(function () use ($datos, $idUsuario) {
+            $usuario = Usuario::findOrFail($idUsuario);
             $itemsConsolidados = $this->consolidarItems($datos['items']);
             $itemsValidados = $this->validarYCalcularItems($itemsConsolidados);
 
-            $subtotalGeneral = array_sum(array_column($itemsValidados, 'subtotal'));
-            $descuento = (float) ($datos['descuento'] ?? 0);
+            $subtotalGeneral = round(
+                (float) array_sum(array_column($itemsValidados, 'subtotal')),
+                2,
+                PHP_ROUND_HALF_UP
+            );
 
-            $this->validarDescuento($descuento, $subtotalGeneral);
+            $descuentoCalculado = $this->calcularYValidarDescuento($datos, $subtotalGeneral, $usuario);
+            $descuentoBs = $descuentoCalculado['monto_bs'];
+            $totalFinal = round(max(0, $subtotalGeneral - $descuentoBs), 2, PHP_ROUND_HALF_UP);
 
-            $totalFinal = $subtotalGeneral - $descuento;
+            $cobroCalculado = $this->calcularYValidarCobro($datos, $totalFinal);
 
             $idReservado = $this->reservarIdVenta();
             $numeroFactura = $this->numeradorFactura->numeroPara($idReservado);
@@ -46,8 +53,13 @@ class VentaService
                 $datos,
                 $idUsuario,
                 $subtotalGeneral,
-                $descuento,
-                $totalFinal
+                $descuentoCalculado['tipo'],
+                $descuentoCalculado['valor'],
+                $descuentoBs,
+                $descuentoCalculado['motivo'],
+                $totalFinal,
+                $cobroCalculado['monto_recibido'],
+                $cobroCalculado['cambio_devuelto']
             );
 
             $this->procesarDetallesEInventario($venta, $itemsValidados, $idUsuario);
@@ -147,8 +159,8 @@ class VentaService
             $this->validarStock($variante, $cantidad);
 
             // El precio unitario proviene exclusivamente de la base de datos (producto)
-            $precioUnitario = (float) $variante->producto->precio_venta;
-            $subtotalLinea = $cantidad * $precioUnitario;
+            $precioUnitario = round((float) $variante->producto->precio_venta, 2, PHP_ROUND_HALF_UP);
+            $subtotalLinea = round($cantidad * $precioUnitario, 2, PHP_ROUND_HALF_UP);
 
             $itemsValidados[] = [
                 'variante' => $variante,
@@ -204,21 +216,91 @@ class VentaService
     }
 
     /**
-     * Valida que el descuento no sea mayor que el subtotal.
+     * Calcula y valida el descuento (en Bs o %) y el límite permitido por rol.
      *
-     * @param float $descuento
-     * @param float $subtotal
-     * @return void
-     *
+     * @return array{tipo: string, valor: float, monto_bs: float, motivo: ?string}
      * @throws ValidationException
      */
-    private function validarDescuento(float $descuento, float $subtotal): void
+    private function calcularYValidarDescuento(array $datos, float $subtotal, Usuario $usuario): array
     {
-        if ($descuento > $subtotal) {
+        $tipo = ($datos['descuento_tipo'] ?? 'bs') === 'porcentaje' ? 'porcentaje' : 'bs';
+        $valor = round((float) ($datos['descuento_valor'] ?? $datos['descuento'] ?? 0), 2, PHP_ROUND_HALF_UP);
+
+        if ($valor < 0) {
             throw ValidationException::withMessages([
-                'descuento' => "El descuento (Bs. {$descuento}) no puede ser mayor que el subtotal (Bs. {$subtotal}).",
+                'descuento' => 'El descuento no puede ser negativo.',
             ]);
         }
+
+        if ($tipo === 'porcentaje') {
+            if ($valor > 100) {
+                throw ValidationException::withMessages([
+                    'descuento' => 'El porcentaje de descuento debe estar entre 0 y 100.',
+                ]);
+            }
+            $montoBs = round($subtotal * ($valor / 100), 2, PHP_ROUND_HALF_UP);
+            $porcentajeEfectivo = $valor;
+        } else {
+            if ($valor > $subtotal) {
+                throw ValidationException::withMessages([
+                    'descuento' => 'El descuento no puede superar el subtotal.',
+                ]);
+            }
+            $montoBs = $valor;
+            $porcentajeEfectivo = $subtotal > 0 ? ($montoBs / $subtotal) * 100 : 0.0;
+        }
+
+        $limiteVendedor = (float) config('ventas.descuento_max_vendedor_porcentaje', 20);
+        if (!$usuario->esAdmin() && $montoBs > 0 && $porcentajeEfectivo > ($limiteVendedor + 0.0001)) {
+            throw ValidationException::withMessages([
+                'descuento' => "Solo un Administrador puede aplicar descuentos mayores al {$limiteVendedor}%.",
+            ]);
+        }
+
+        $motivo = $montoBs > 0 && !empty($datos['motivo_descuento'])
+            ? trim((string) $datos['motivo_descuento'])
+            : null;
+
+        return [
+            'tipo' => $tipo,
+            'valor' => $valor,
+            'monto_bs' => $montoBs,
+            'motivo' => $motivo,
+        ];
+    }
+
+    /**
+     * Calcula y valida el monto recibido y el cambio a devolver según método de pago.
+     *
+     * @return array{monto_recibido: float, cambio_devuelto: float}
+     * @throws ValidationException
+     */
+    private function calcularYValidarCobro(array $datos, float $total): array
+    {
+        if (($datos['metodo_pago'] ?? '') === 'efectivo') {
+            if (!isset($datos['monto_recibido']) || $datos['monto_recibido'] === null || $datos['monto_recibido'] === '') {
+                throw ValidationException::withMessages([
+                    'monto_recibido' => 'Debe ingresar el monto recibido en efectivo.',
+                ]);
+            }
+
+            $recibido = round((float) $datos['monto_recibido'], 2, PHP_ROUND_HALF_UP);
+            if ($recibido < $total) {
+                throw ValidationException::withMessages([
+                    'monto_recibido' => 'El monto recibido en efectivo es menor al total a cobrar.',
+                ]);
+            }
+
+            return [
+                'monto_recibido' => $recibido,
+                'cambio_devuelto' => round(max(0, $recibido - $total), 2, PHP_ROUND_HALF_UP),
+            ];
+        }
+
+        return [
+            'monto_recibido' => $total,
+            'cambio_devuelto' => 0.00,
+        ];
     }
 
     /**
@@ -242,8 +324,13 @@ class VentaService
         array $datos,
         int $idUsuario,
         float $subtotal,
+        string $descuentoTipo,
+        float $descuentoValor,
         float $descuento,
-        float $total
+        ?string $motivoDescuento,
+        float $total,
+        float $montoRecibido,
+        float $cambioDevuelto
     ): Venta {
         return Venta::forceCreate([
             'id_venta' => $idVenta,
@@ -252,8 +339,13 @@ class VentaService
             'id_usuario' => $idUsuario,
             'fecha_venta' => now(),
             'subtotal' => $subtotal,
+            'descuento_tipo' => $descuentoTipo,
+            'descuento_valor' => $descuentoValor,
             'descuento' => $descuento,
+            'motivo_descuento' => $motivoDescuento,
             'total' => $total,
+            'monto_recibido' => $montoRecibido,
+            'cambio_devuelto' => $cambioDevuelto,
             'estado' => 'completada',
         ]);
     }

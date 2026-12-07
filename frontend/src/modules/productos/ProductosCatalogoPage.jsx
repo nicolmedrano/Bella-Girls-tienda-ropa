@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Eye, Plus, Search, Shirt, Table2, X } from 'lucide-react';
 import api from '../../api/client';
-import { extractApiError, formatMoney, resolveImgUrl } from '../../utils/formatters';
+import { extractApiError, formatMoney, imagenUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Pagination from '../../components/ui/Pagination';
 import Badge from '../../components/ui/Badge';
@@ -10,8 +10,12 @@ import EmptyState from '../../components/ui/EmptyState';
 
 function ProductoCard({ prod }) {
   const [imgError, setImgError] = useState(false);
-  const src = resolveImgUrl(prod.imagen_url, prod.imagen);
+  const src = imagenUrl(prod.imagen_url || prod.imagen);
   const stock = Number(prod.stock_total ?? 0);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   return (
     <Link

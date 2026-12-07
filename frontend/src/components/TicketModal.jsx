@@ -110,15 +110,42 @@ export default function TicketModal({ venta, onClose }) {
             <span>{formatMoney(venta.subtotal)}</span>
           </div>
           {Number(venta.descuento || 0) > 0 && (
-            <div className="flex justify-between text-[11px] text-primary">
-              <span>Descuento:</span>
-              <span>- {formatMoney(venta.descuento)}</span>
+            <div className="space-y-0.5 text-[11px] text-primary">
+              <div className="flex justify-between">
+                <span>
+                  Descuento
+                  {venta.descuento_tipo === 'porcentaje' && Number(venta.descuento_valor || 0) > 0
+                    ? ` (${Number(venta.descuento_valor)}%)`
+                    : ''}
+                  :
+                </span>
+                <span>- {formatMoney(venta.descuento)}</span>
+              </div>
+              {venta.motivo_descuento && (
+                <p className="text-[10px] text-muted italic">Motivo: {venta.motivo_descuento}</p>
+              )}
             </div>
           )}
           <div className="flex justify-between text-base font-extrabold text-wine border-t border-line pt-1.5 mt-1.5">
             <span>TOTAL:</span>
             <span className="text-primary">{formatMoney(venta.total)}</span>
           </div>
+          <div className="flex justify-between text-[11px] pt-1">
+            <span className="text-muted">Recibido:</span>
+            <span className="font-semibold">
+              {formatMoney(
+                venta.monto_recibido !== null && venta.monto_recibido !== undefined
+                  ? venta.monto_recibido
+                  : venta.total
+              )}
+            </span>
+          </div>
+          {(pagoPrincipal?.metodo === 'efectivo' || Number(venta.cambio_devuelto || 0) > 0) && (
+            <div className="flex justify-between text-[11px] font-bold text-success">
+              <span>Cambio:</span>
+              <span>{formatMoney(venta.cambio_devuelto ?? 0)}</span>
+            </div>
+          )}
         </div>
 
         <p className="text-center text-[10px] text-muted pt-2 border-t border-dashed border-line">

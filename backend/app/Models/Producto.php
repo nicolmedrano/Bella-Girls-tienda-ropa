@@ -94,21 +94,33 @@ class Producto extends Model
             || DetalleCompra::whereIn('id_variante', $varianteIds)->exists();
     }
 
-    public function getImagenUrlAttribute(): ?string
+    public static function normalizarRutaImagen(?string $ruta): ?string
     {
-        if (!$this->imagen) {
+        if (!$ruta) {
             return null;
         }
 
-        // Si es una URL externa o ruta pública
-        if (str_starts_with($this->imagen, 'http://') || str_starts_with($this->imagen, 'https://')) {
-            return $this->imagen;
+        $limpia = trim($ruta);
+        if ($limpia === '') {
+            return null;
         }
 
-        if (str_starts_with($this->imagen, '/uploads/') || str_starts_with($this->imagen, 'uploads/') || str_starts_with($this->imagen, '/storage/') || str_starts_with($this->imagen, 'storage/')) {
-            return '/' . ltrim($this->imagen, '/');
+        if (str_starts_with($limpia, 'http://') || str_starts_with($limpia, 'https://')) {
+            return $limpia;
         }
 
-        return '/storage/' . ltrim($this->imagen, '/');
+        $limpia = ltrim($limpia, '/');
+        if (str_starts_with($limpia, 'storage/')) {
+            $limpia = substr($limpia, strlen('storage/'));
+        }
+
+        $limpia = ltrim($limpia, '/');
+
+        return $limpia !== '' ? $limpia : null;
+    }
+
+    public function getImagenUrlAttribute(): ?string
+    {
+        return static::normalizarRutaImagen($this->imagen);
     }
 }

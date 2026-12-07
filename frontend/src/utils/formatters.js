@@ -1,10 +1,19 @@
 export function formatMoney(value) {
   const num = Number(value ?? 0);
-  if (Number.isNaN(num)) return 'Bs 0.00';
+  if (Number.isNaN(num)) return 'Bs 0,00';
   return `Bs ${num.toLocaleString('es-BO', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+export function formatNumber(value, decimals = 0) {
+  const num = Number(value ?? 0);
+  if (Number.isNaN(num)) return decimals > 0 ? `0,${'0'.repeat(decimals)}` : '0';
+  return num.toLocaleString('es-BO', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 export function formatDate(value, withTime = false) {
@@ -27,13 +36,40 @@ export function formatDate(value, withTime = false) {
   });
 }
 
-export function resolveImgUrl(imagenUrl, imagen) {
-  if (imagenUrl) return imagenUrl;
-  if (!imagen) return null;
-  if (imagen.startsWith('http://') || imagen.startsWith('https://') || imagen.startsWith('/')) {
-    return imagen;
+export function imagenUrl(ruta) {
+  if (!ruta) return null;
+
+  const texto = String(ruta).trim();
+  if (!texto) return null;
+
+  if (
+    texto.startsWith('http://') ||
+    texto.startsWith('https://') ||
+    texto.startsWith('blob:') ||
+    texto.startsWith('data:')
+  ) {
+    return texto;
   }
-  return `/storage/${imagen.replace(/^\/+/, '')}`;
+
+  let relativa = texto.replace(/^\/+/, '');
+  if (relativa.startsWith('storage/')) {
+    relativa = relativa.slice('storage/'.length);
+  }
+  relativa = relativa.replace(/^\/+/, '');
+  if (!relativa) return null;
+
+  const storageEnv = (import.meta.env.VITE_STORAGE_URL || '').trim().replace(/\/+$/, '');
+  if (storageEnv) {
+    return `${storageEnv}/${relativa}`;
+  }
+
+  const apiEnv = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (apiEnv && apiEnv !== '/api') {
+    const baseSinApi = apiEnv.replace(/\/api$/, '');
+    return `${baseSinApi}/storage/${relativa}`;
+  }
+
+  return `/storage/${relativa}`;
 }
 
 export function extractApiError(err, fallback = 'Ocurrió un error al procesar la solicitud.') {

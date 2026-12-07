@@ -1,9 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { NotificacionesProvider } from './context/NotificacionesContext';
 import { ToastProvider } from './components/ui/ToastContext';
 import MainLayout from './layouts/MainLayout';
 import LoginPage from './modules/auth/LoginPage';
 import DashboardPage from './modules/dashboard/DashboardPage';
+import NotificacionesPage from './modules/notificaciones/NotificacionesPage';
 import CategoriasPage from './modules/categorias/CategoriasPage';
 import ProductosCatalogoPage from './modules/productos/ProductosCatalogoPage';
 import ProductosTablaPage from './modules/productos/ProductosTablaPage';
@@ -54,7 +56,8 @@ export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <BrowserRouter>
+        <NotificacionesProvider>
+          <BrowserRouter>
           <Routes>
             <Route
               path="/login"
@@ -75,6 +78,7 @@ export default function App() {
             >
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="notificaciones" element={<NotificacionesPage />} />
 
               {/* Clientas */}
               <Route path="clientes" element={<ClientesPage />} />
@@ -144,7 +148,8 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
-        </BrowserRouter>
+          </BrowserRouter>
+        </NotificacionesProvider>
       </AuthProvider>
     </ToastProvider>
   );

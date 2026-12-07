@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Edit3, Eye, LayoutGrid, Plus, Search, Shirt, Trash2, X } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { extractApiError, formatMoney, resolveImgUrl } from '../../utils/formatters';
+import { extractApiError, formatMoney, imagenUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Pagination from '../../components/ui/Pagination';
 import Badge from '../../components/ui/Badge';
@@ -12,7 +12,11 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
 function ThumbPrenda({ prod }) {
   const [err, setErr] = useState(false);
-  const src = resolveImgUrl(prod.imagen_url, prod.imagen);
+  const src = imagenUrl(prod.imagen_url || prod.imagen);
+
+  useEffect(() => {
+    setErr(false);
+  }, [src]);
 
   if (!src || err) {
     return (
@@ -36,9 +40,11 @@ export default function ProductosTablaPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const { esAdmin } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [buscar, setBuscar] = useState('');
   const [categoriaId, setCategoriaId] = useState('');
+  const [stockFiltro, setStockFiltro] = useState(() => searchParams.get('stock') || '');
   const [page, setPage] = useState(1);
 
   const [productos, setProductos] = useState([]);
@@ -49,6 +55,14 @@ export default function ProductosTablaPage() {
   const [confirmEliminar, setConfirmEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
 
+  useEffect(() => {
+    const stockParam = searchParams.get('stock') || '';
+    if (stockParam !== stockFiltro) {
+      setStockFiltro(stockParam);
+      setPage(1);
+    }
+  }, [searchParams]);
+
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
@@ -56,6 +70,7 @@ export default function ProductosTablaPage() {
         params: {
           buscar: buscar.trim() || undefined,
           categoria: categoriaId || undefined,
+          stock: stockFiltro || undefined,
           page,
         },
       });
@@ -67,7 +82,7 @@ export default function ProductosTablaPage() {
     } finally {
       setCargando(false);
     }
-  }, [buscar, categoriaId, page, toast]);
+  }, [buscar, categoriaId, stockFiltro, page, toast]);
 
   useEffect(() => {
     cargar();
@@ -139,13 +154,33 @@ export default function ProductosTablaPage() {
           ))}
         </select>
 
-        {(buscar || categoriaId) && (
+        <select
+          value={stockFiltro}
+          onChange={(e) => {
+            const val = e.target.value;
+            setStockFiltro(val);
+            setPage(1);
+            if (val) {
+              setSearchParams({ stock: val });
+            } else {
+              setSearchParams({});
+            }
+          }}
+          className="input-boutique sm:w-56"
+        >
+          <option value="">Todo el stock</option>
+          <option value="critico">Agotadas / stock bajo (≤ 5 u.)</option>
+        </select>
+
+        {(buscar || categoriaId || stockFiltro) && (
           <button
             type="button"
             onClick={() => {
               setBuscar('');
               setCategoriaId('');
+              setStockFiltro('');
               setPage(1);
+              setSearchParams({});
             }}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line px-3.5 py-2.5 text-xs font-bold text-wine hover:bg-peach-light transition"
           >

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ProductoController extends Controller
 {
@@ -37,6 +38,12 @@ class ProductoController extends Controller
 
         if ($request->filled('categoria')) {
             $query->where('id_categoria', $request->get('categoria'));
+        }
+
+        if ($request->get('stock') === 'critico') {
+            $query->whereRaw(
+                '(SELECT COALESCE(SUM(vp.stock_actual), 0) FROM variantes_producto vp WHERE vp.id_producto = productos.id_producto AND vp.estado = true) <= 5'
+            );
         }
 
         $perPage = $request->boolean('incluir_inactivos') ? 15 : 12;
@@ -89,13 +96,7 @@ class ProductoController extends Controller
             $data['codigo'] = Producto::generarSiguienteCodigo($categoria);
 
             if ($request->hasFile('imagen')) {
-                $file = $request->file('imagen');
-                $extension = strtolower($file->getClientOriginalExtension());
-                $nombreLimpio = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
-                $nombreArchivo = 'prod-' . $nombreLimpio . '-' . time() . '.' . $extension;
-
-                $rutaAlmacenada = $file->storeAs('productos', $nombreArchivo, 'public');
-                $data['imagen'] = '/storage/' . $rutaAlmacenada;
+                $data['imagen'] = $this->guardarImagenProducto($request->file('imagen'));
             }
 
             $producto = Producto::create($data);
@@ -180,30 +181,21 @@ class ProductoController extends Controller
                 $data['estado'] = $request->boolean('estado');
             }
 
+            $imagenAnterior = $producto->imagen;
+
             if ($request->hasFile('imagen')) {
-                if ($producto->imagen && str_starts_with($producto->imagen, '/storage/')) {
-                    $rutaRelativa = str_replace('/storage/', '', $producto->imagen);
-                    Storage::disk('public')->delete($rutaRelativa);
-                }
-
-                $file = $request->file('imagen');
-                $extension = strtolower($file->getClientOriginalExtension());
-                $nombreLimpio = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
-                $nombreArchivo = 'prod-' . $nombreLimpio . '-' . time() . '.' . $extension;
-
-                $rutaAlmacenada = $file->storeAs('productos', $nombreArchivo, 'public');
-                $data['imagen'] = '/storage/' . $rutaAlmacenada;
+                $data['imagen'] = $this->guardarImagenProducto($request->file('imagen'));
             } elseif (!$request->boolean('conservar_imagen', true)) {
-                if ($producto->imagen && str_starts_with($producto->imagen, '/storage/')) {
-                    $rutaRelativa = str_replace('/storage/', '', $producto->imagen);
-                    Storage::disk('public')->delete($rutaRelativa);
-                }
                 $data['imagen'] = null;
             } else {
                 unset($data['imagen']);
             }
 
             $producto->update($data);
+
+            if (array_key_exists('imagen', $data) && $imagenAnterior && $data['imagen'] !== $imagenAnterior) {
+                $this->eliminarImagenSiNoSeUsa($imagenAnterior, (int) $producto->id_producto);
+            }
 
             return $producto->fresh(['categoria', 'variantes']);
         });
@@ -236,11 +228,7 @@ class ProductoController extends Controller
 
             DB::transaction(function () use ($producto) {
                 $varianteIds = $producto->variantes()->pluck('id_variante');
-
-                if ($producto->imagen && str_starts_with($producto->imagen, '/storage/')) {
-                    $rutaRelativa = str_replace('/storage/', '', $producto->imagen);
-                    Storage::disk('public')->delete($rutaRelativa);
-                }
+                $imagenAnterior = $producto->imagen;
 
                 if ($varianteIds->isNotEmpty()) {
                     MovimientoInventario::whereIn('id_variante', $varianteIds)->delete();
@@ -248,6 +236,10 @@ class ProductoController extends Controller
                 }
 
                 $producto->delete();
+
+                if ($imagenAnterior) {
+                    $this->eliminarImagenSiNoSeUsa($imagenAnterior, (int) $producto->id_producto);
+                }
             });
 
             return response()->json([
@@ -268,6 +260,45 @@ class ProductoController extends Controller
                 'eliminacion_fisica' => false,
                 'message' => 'El producto tiene movimientos, se dio de baja y ya no aparecerá en el catálogo',
             ], 200);
+        }
+    }
+
+    private function guardarImagenProducto($file): string
+    {
+        if (!$file || !$file->isValid()) {
+            throw ValidationException::withMessages([
+                'imagen' => 'El archivo de imagen no se subió correctamente. Intenta seleccionarlo de nuevo.',
+            ]);
+        }
+
+        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+        $nombreLimpio = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'prenda';
+        $nombreArchivo = 'prod-' . $nombreLimpio . '-' . time() . '.' . $extension;
+
+        $rutaAlmacenada = $file->storeAs('productos', $nombreArchivo, 'public');
+
+        if (!$rutaAlmacenada || !Storage::disk('public')->exists($rutaAlmacenada)) {
+            throw ValidationException::withMessages([
+                'imagen' => 'No se pudo guardar la fotografía en el disco de almacenamiento público.',
+            ]);
+        }
+
+        return $rutaAlmacenada;
+    }
+
+    private function eliminarImagenSiNoSeUsa(?string $ruta, int $idProductoActual): void
+    {
+        $relativa = Producto::normalizarRutaImagen($ruta);
+        if (!$relativa || str_starts_with($relativa, 'http://') || str_starts_with($relativa, 'https://')) {
+            return;
+        }
+
+        $enUso = Producto::where('id_producto', '!=', $idProductoActual)
+            ->whereIn('imagen', [$relativa, '/storage/' . $relativa, 'storage/' . $relativa])
+            ->exists();
+
+        if (!$enUso && Storage::disk('public')->exists($relativa)) {
+            Storage::disk('public')->delete($relativa);
         }
     }
 }

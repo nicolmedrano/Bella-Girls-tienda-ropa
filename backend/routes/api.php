@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\NotificacionController;
 use App\Http\Controllers\Api\PagoController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
@@ -35,8 +36,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-    // Dashboard
+    // Dashboard y Notificaciones
     Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/dashboard/resumen', [DashboardController::class, 'resumen']);
+    Route::get('/dashboard/clientes', [DashboardController::class, 'clientes']);
+    Route::get('/dashboard/stock-categorias', [DashboardController::class, 'stockCategorias']);
+    Route::get('/dashboard/top-prendas', [DashboardController::class, 'topPrendas']);
+    Route::get('/dashboard/ingresos-compras', [DashboardController::class, 'ingresosCompras']);
+    Route::get('/dashboard/ultimas-ventas', [DashboardController::class, 'ultimasVentas']);
+    Route::get('/notificaciones', [NotificacionController::class, 'index']);
 
     // Clientes
     Route::get('/clientes', [ClienteController::class, 'index']);

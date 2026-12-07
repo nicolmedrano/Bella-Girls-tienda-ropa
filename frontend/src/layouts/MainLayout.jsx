@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  Bell,
   Box,
   CreditCard,
   FolderTree,
@@ -19,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import NotificacionesBell from '../components/NotificacionesBell';
 
 const SIDEBAR_STORAGE_KEY = 'bg-sidebar';
 
@@ -63,10 +63,9 @@ export default function MainLayout() {
   }).format(new Date());
 
   const enlaceClase = ({ isActive }) =>
-    `flex items-center gap-3 px-3.5 py-2.5 mx-3 my-1 rounded-xl text-[15px] font-semibold transition-all duration-200 border-l-[3px] ${
-      isActive
-        ? 'bg-grad-accent text-white border-primary shadow-md'
-        : 'text-wine border-transparent hover:bg-white/50 hover:border-primary'
+    `flex items-center gap-3 px-3.5 py-2.5 mx-3 my-1 rounded-xl text-[15px] font-semibold transition-all duration-200 border-l-[3px] ${isActive
+      ? 'bg-grad-accent text-white border-primary shadow-md'
+      : 'text-wine border-transparent hover:bg-white/50 hover:border-primary'
     } ${colapsadoDesktop ? 'lg:justify-center lg:px-0 lg:mx-2.5' : ''}`;
 
   return (
@@ -81,9 +80,8 @@ export default function MainLayout() {
 
       {/* SIDEBAR */}
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen bg-grad-base border-r border-primary-soft/35 flex flex-col shadow-xl transition-all duration-300 print:hidden ${
-          abiertoMovil ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        } ${colapsadoDesktop ? 'w-[270px] lg:w-[74px]' : 'w-[270px]'}`}
+        className={`fixed top-0 left-0 z-50 h-screen bg-grad-base border-r border-primary-soft/35 flex flex-col shadow-xl transition-all duration-300 print:hidden ${abiertoMovil ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          } ${colapsadoDesktop ? 'w-[270px] lg:w-[74px]' : 'w-[270px]'}`}
       >
         {/* Marca */}
         <div className="px-4 py-3 border-b border-primary-soft/30 flex items-center justify-between gap-2">
@@ -104,9 +102,8 @@ export default function MainLayout() {
             type="button"
             onClick={toggleSidebar}
             aria-label="Mostrar u ocultar menú"
-            className={`w-10 h-10 rounded-xl bg-white/40 border border-peach flex items-center justify-center text-primary hover:bg-white/65 transition ${
-              colapsadoDesktop ? 'lg:hidden' : ''
-            }`}
+            className={`w-10 h-10 rounded-xl bg-white/40 border border-peach flex items-center justify-center text-primary hover:bg-white/65 transition ${colapsadoDesktop ? 'lg:hidden' : ''
+              }`}
           >
             {abiertoMovil ? <X size={20} className="lg:hidden" /> : <Menu size={20} />}
           </button>
@@ -222,16 +219,7 @@ export default function MainLayout() {
             </div>
           ) : (
             <div className="space-y-1.5">
-              <button
-                type="button"
-                onClick={() => manejarLogout(true)}
-                title="Cambiar de cuenta"
-                aria-label="Cambiar de cuenta"
-                className="w-full h-9 rounded-xl bg-white/80 border border-line text-wine font-semibold text-sm flex items-center justify-center gap-2 hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition"
-              >
-                <RefreshCw size={15} />
-                <span>Cambiar de cuenta</span>
-              </button>
+
               <button
                 type="button"
                 onClick={() => manejarLogout(false)}
@@ -256,9 +244,8 @@ export default function MainLayout() {
               type="button"
               onClick={toggleSidebar}
               aria-label="Mostrar menú lateral"
-              className={`w-10 h-10 rounded-xl bg-primary-soft/15 border border-peach flex items-center justify-center text-primary hover:bg-primary-soft/25 transition ${
-                colapsadoDesktop ? 'inline-flex' : 'inline-flex lg:hidden'
-              }`}
+              className={`w-10 h-10 rounded-xl bg-primary-soft/15 border border-peach flex items-center justify-center text-primary hover:bg-primary-soft/25 transition ${colapsadoDesktop ? 'inline-flex' : 'inline-flex lg:hidden'
+                }`}
             >
               <Menu size={20} />
             </button>
@@ -283,15 +270,7 @@ export default function MainLayout() {
               />
             </form>
 
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              title="Alertas de Inventario"
-              className="relative w-10 h-10 rounded-full bg-appBg border border-peach flex items-center justify-center text-wine hover:text-primary transition"
-            >
-              <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-primary border-2 border-white" />
-            </button>
+            <NotificacionesBell />
           </div>
         </header>
 

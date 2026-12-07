@@ -56,7 +56,7 @@ class VentaController extends Controller
             ->orderBy('nombre')
             ->get(['id_cliente', 'nombre', 'apellido', 'telefono', 'ci_nit', 'tipo_cliente']);
 
-        $clientes->each(fn (Cliente $c) => $c->append('nombre_completo'));
+        $clientes->each(fn (Cliente $c) => $c->append(['nombre_completo', 'whatsapp_numero']));
 
         $productos = Producto::with([
             'categoria',
@@ -70,6 +70,9 @@ class VentaController extends Controller
             'success' => true,
             'clientes' => $clientes,
             'productos' => $productos,
+            'config_cobro' => [
+                'descuento_max_vendedor_porcentaje' => (float) config('ventas.descuento_max_vendedor_porcentaje', 20),
+            ],
         ], 200);
     }
 
@@ -77,6 +80,7 @@ class VentaController extends Controller
     {
         $venta = $ventaService->registrar($request->validated(), (int) Auth::id());
         $venta->load(['cliente', 'usuario', 'detalles.variante.producto', 'pagos']);
+        $venta->cliente?->append('whatsapp_numero');
 
         return response()->json([
             'success' => true,

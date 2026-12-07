@@ -165,6 +165,21 @@ El seeder inicial genera los siguientes usuarios con contraseñas protegidas med
 
 ---
 
+## 🖼️ Imágenes de productos (Storage y Respaldos)
+
+- **Dónde se guardan las fotos:** Las fotografías reales subidas en producción y pruebas se almacenan en `backend/storage/app/public/productos/` (la API guarda y devuelve rutas relativas como `productos/archivo.jpg`).
+- **No se suben a GitHub:** Por seguridad y peso, el contenido de `backend/storage/app/public/productos/*` y el enlace `backend/public/storage` están ignorados en `.gitignore` (solo se versiona `backend/storage/app/public/productos/.gitignore` para mantener la estructura).
+- **Enlace simbólico obligatorio:** Al clonar o mover el proyecto a otra computadora o servidor, ejecuta en `backend/`:
+  ```bash
+  php artisan storage:link
+  php artisan imagenes:verificar
+  ```
+  *(Los scripts `iniciar.bat` e `iniciar_servidor.bat` verifican y recrean este enlace automáticamente antes de arrancar Laravel).*
+- **Migración a otro equipo o servidor:** Además de restaurar la base de datos PostgreSQL, debes **copiar manualmente la carpeta `backend/storage/app/public/`** hacia el nuevo entorno.
+- **Cómo respaldar las fotos:** Ejecuta `respaldar_imagenes.bat` en la raíz del proyecto (o comprime `backend/storage/app/public` en otra unidad/nube) para generar un archivo `.zip` con fecha dentro de `respaldos_imagenes/`.
+
+---
+
 ## 🛡️ 8. Transacciones ACID y Consistencia de Inventario
 
 En `app/Http/Controllers/VentaController.php` y `app/Http/Controllers/CompraController.php`, todas las mutaciones de stock se ejecutan dentro de bloques `DB::transaction()` de Laravel:

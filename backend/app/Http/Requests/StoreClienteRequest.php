@@ -20,7 +20,7 @@ class StoreClienteRequest extends FormRequest
         // Limpiar espacios en blanco
         $this->merge([
             'nombre' => is_string($this->nombre) ? trim($this->nombre) : $this->nombre,
-            'apellido' => is_string($this->apellido) ? trim($this->apellido) : $this->apellido,
+            'apellido' => is_string($this->apellido) ? trim($this->apellido) : ($this->boolean('rapido') ? '' : $this->apellido),
             'telefono' => is_string($this->telefono) ? trim($this->telefono) : $this->telefono,
             'telefono_alternativo' => is_string($this->telefono_alternativo) ? trim($this->telefono_alternativo) : $this->telefono_alternativo,
             'email' => is_string($this->email) && trim($this->email) !== '' ? strtolower(trim($this->email)) : null,
@@ -32,7 +32,7 @@ class StoreClienteRequest extends FormRequest
     {
         return [
             'nombre' => ['required', 'string', 'max:100'],
-            'apellido' => ['required', 'string', 'max:100'],
+            'apellido' => [$this->boolean('rapido') ? 'nullable' : 'required', 'string', 'max:100'],
             'tipo_cliente' => ['nullable', 'string', 'in:persona,empresa'],
             'ci_nit' => ['nullable', 'string', 'max:30'],
             'fecha_nacimiento' => ['nullable', 'date', 'before_or_equal:today'],

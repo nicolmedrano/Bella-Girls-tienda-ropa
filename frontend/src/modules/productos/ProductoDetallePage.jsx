@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Edit3, History, Layers, Shirt, Trash2 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { extractApiError, formatDate, formatMoney, resolveImgUrl } from '../../utils/formatters';
+import { extractApiError, formatDate, formatMoney, imagenUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -64,7 +64,7 @@ export default function ProductoDetallePage() {
     return <div className="card-boutique p-10 text-center text-muted">Cargando detalle...</div>;
   }
 
-  const src = resolveImgUrl(producto.imagen_url, producto.imagen);
+  const src = imagenUrl(producto.imagen_url || producto.imagen);
   const stockTotal = Number(producto.stock_total ?? 0);
   const movimientos = (producto.variantes || [])
     .flatMap((v) =>

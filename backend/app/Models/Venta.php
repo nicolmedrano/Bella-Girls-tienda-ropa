@@ -15,15 +15,23 @@ class Venta extends Model
         'id_usuario',
         'fecha_venta',
         'subtotal',
+        'descuento_tipo',
+        'descuento_valor',
         'descuento',
+        'motivo_descuento',
         'total',
+        'monto_recibido',
+        'cambio_devuelto',
         'estado',
     ];
 
     protected $casts = [
         'subtotal' => 'decimal:2',
+        'descuento_valor' => 'decimal:2',
         'descuento' => 'decimal:2',
         'total' => 'decimal:2',
+        'monto_recibido' => 'decimal:2',
+        'cambio_devuelto' => 'decimal:2',
         'fecha_venta' => 'datetime',
     ];
 

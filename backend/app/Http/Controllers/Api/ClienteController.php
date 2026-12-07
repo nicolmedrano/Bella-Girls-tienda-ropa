@@ -121,6 +121,7 @@ class ClienteController extends Controller
     {
         $cliente = DB::transaction(function () use ($request) {
             $data = $request->validated();
+            $data['apellido'] = $data['apellido'] ?? '';
             $data['estado'] = $request->has('estado') ? $request->boolean('estado') : true;
 
             $cliente = Cliente::create($data);
@@ -130,7 +131,7 @@ class ClienteController extends Controller
         });
 
         $cliente->load(['direcciones', 'direccionPrincipal']);
-        $cliente->append(['nombre_completo', 'whatsapp_url', 'direccion_completa']);
+        $cliente->append(['nombre_completo', 'whatsapp_numero', 'whatsapp_url', 'direccion_completa']);
 
         return response()->json([
             'success' => true,
