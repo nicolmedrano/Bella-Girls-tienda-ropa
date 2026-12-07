@@ -83,7 +83,7 @@ export default function ClientesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl font-bold text-wine">Directorio de Clientas</h1>
-          <p className="text-sm text-muted">Gestión de contactos, entregas en Bolivia e historial de compras.</p>
+          <p className="text-sm text-muted">Gestión de contactos e historial de compras.</p>
         </div>
         <button
           type="button"
@@ -140,7 +140,7 @@ export default function ClientesPage() {
               setBuscar(e.target.value);
               setPage(1);
             }}
-            placeholder="Buscar nombre, teléfono, CI/NIT o dirección..."
+            placeholder="Buscar nombre, teléfono o CI/NIT..."
             className="input-boutique pl-10"
           />
         </div>
@@ -246,9 +246,9 @@ export default function ClientesPage() {
                       >
                         {c.nombre_completo}
                       </Link>
-                      <span className="text-xs text-muted">
-                        {c.ci_nit ? `CI/NIT: ${c.ci_nit}` : c.direccion_completa}
-                      </span>
+                      {c.ci_nit && (
+                        <span className="text-xs text-muted">CI/NIT: {c.ci_nit}</span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2">

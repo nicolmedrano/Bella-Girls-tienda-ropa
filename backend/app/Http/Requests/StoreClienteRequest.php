@@ -109,7 +109,7 @@ class StoreClienteRequest extends FormRequest
             'nombre.max' => 'El nombre no debe exceder los 100 caracteres.',
             'apellido.required' => 'El apellido del cliente es obligatorio.',
             'apellido.max' => 'El apellido no debe exceder los 100 caracteres.',
-            'telefono.required' => 'El número de teléfono/WhatsApp es obligatorio para coordinar entregas.',
+            'telefono.required' => 'El número de teléfono/WhatsApp es obligatorio.',
             'email.email' => 'El formato del correo electrónico no es válido.',
             'fecha_nacimiento.before_or_equal' => 'La fecha de nacimiento no puede ser una fecha futura.',
             'ci_nit.max' => 'El CI/NIT no debe superar los 30 caracteres.',
