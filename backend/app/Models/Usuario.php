@@ -52,6 +52,21 @@ class Usuario extends Authenticatable
         return $this->hasMany(MovimientoInventario::class, 'id_usuario', 'id_usuario');
     }
 
+    public function cajasAbiertas()
+    {
+        return $this->hasMany(Caja::class, 'id_usuario_apertura', 'id_usuario');
+    }
+
+    public function movimientosCaja()
+    {
+        return $this->hasMany(MovimientoCaja::class, 'id_usuario', 'id_usuario');
+    }
+
+    public function auditoriasCaja()
+    {
+        return $this->hasMany(AuditoriaCaja::class, 'id_usuario', 'id_usuario');
+    }
+
     public function esAdmin(): bool
     {
         return $this->rol === 'administrador';

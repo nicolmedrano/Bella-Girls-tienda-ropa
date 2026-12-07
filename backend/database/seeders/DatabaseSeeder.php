@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             ProductoSeeder::class,
             CompraSeeder::class,
             VentaSeeder::class,
+            ArqueoCajaSeeder::class,
         ]);
     }
 }

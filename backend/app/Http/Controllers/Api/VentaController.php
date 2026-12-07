@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AnularVentaRequest;
+use App\Http\Requests\StoreAbonoApartadoRequest;
 use App\Http\Requests\StoreVentaRequest;
 use App\Models\Cliente;
 use App\Models\Producto;
 use App\Models\Venta;
+use App\Services\ArqueoService;
 use App\Services\VentaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,22 +19,34 @@ class VentaController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Venta::with(['cliente', 'usuario', 'detalles.variante.producto', 'pagos']);
+        $query = Venta::with([
+            'cliente',
+            'usuario',
+            'usuarioAnulacion',
+            'detalles.variante.producto',
+            'pagos',
+            'caja',
+            'devoluciones.detalles',
+        ]);
 
         if ($request->filled('buscar')) {
             $buscar = trim((string) $request->get('buscar'));
             $query->where(function ($q) use ($buscar) {
                 $q->where('numero_factura', 'ilike', "%{$buscar}%")
-                  ->orWhereHas('cliente', function ($qc) use ($buscar) {
-                      $qc->where('nombre', 'ilike', "%{$buscar}%")
-                         ->orWhere('apellido', 'ilike', "%{$buscar}%")
-                         ->orWhere('telefono', 'ilike', "%{$buscar}%");
-                  });
+                    ->orWhereHas('cliente', function ($qc) use ($buscar) {
+                        $qc->where('nombre', 'ilike', "%{$buscar}%")
+                            ->orWhere('apellido', 'ilike', "%{$buscar}%")
+                            ->orWhere('telefono', 'ilike', "%{$buscar}%");
+                    });
             });
         }
 
         if ($request->filled('estado')) {
             $query->where('estado', $request->get('estado'));
+        }
+
+        if ($request->filled('tipo_venta')) {
+            $query->where('tipo_venta', $request->get('tipo_venta'));
         }
 
         if ($request->filled('fecha_desde')) {
@@ -42,7 +57,7 @@ class VentaController extends Controller
             $query->whereDate('fecha_venta', '<=', $request->get('fecha_hasta'));
         }
 
-        $ventas = $query->orderBy('fecha_venta', 'desc')->paginate(15);
+        $ventas = $query->orderByDesc('fecha_venta')->paginate(15);
 
         return response()->json([
             'success' => true,
@@ -50,7 +65,7 @@ class VentaController extends Controller
         ], 200);
     }
 
-    public function posDatos(): JsonResponse
+    public function posDatos(ArqueoService $arqueoService): JsonResponse
     {
         $clientes = Cliente::where('estado', true)
             ->orderBy('nombre')
@@ -66,6 +81,11 @@ class VentaController extends Controller
             ->orderBy('nombre')
             ->get();
 
+        $cajaAbierta = $arqueoService->obtenerCajaAbierta();
+        $cajaAnteriorPendiente = $cajaAbierta
+            && $cajaAbierta->estado === 'abierta'
+            && $cajaAbierta->fecha_jornada->lt(now()->startOfDay());
+
         return response()->json([
             'success' => true,
             'clientes' => $clientes,
@@ -73,13 +93,15 @@ class VentaController extends Controller
             'config_cobro' => [
                 'descuento_max_vendedor_porcentaje' => (float) config('ventas.descuento_max_vendedor_porcentaje', 20),
             ],
+            'caja_abierta' => $cajaAbierta,
+            'caja_anterior_sin_cerrar' => $cajaAnteriorPendiente,
         ], 200);
     }
 
     public function store(StoreVentaRequest $request, VentaService $ventaService): JsonResponse
     {
         $venta = $ventaService->registrar($request->validated(), (int) Auth::id());
-        $venta->load(['cliente', 'usuario', 'detalles.variante.producto', 'pagos']);
+        $venta->load(['cliente', 'usuario', 'detalles.variante.producto', 'pagos', 'caja']);
         $venta->cliente?->append('whatsapp_numero');
 
         return response()->json([
@@ -91,7 +113,15 @@ class VentaController extends Controller
 
     public function show(Venta $venta): JsonResponse
     {
-        $venta->load(['cliente', 'usuario', 'detalles.variante.producto', 'pagos']);
+        $venta->load([
+            'cliente',
+            'usuario',
+            'usuarioAnulacion',
+            'detalles.variante.producto',
+            'pagos',
+            'caja',
+            'devoluciones.detalles.variante.producto',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -99,14 +129,26 @@ class VentaController extends Controller
         ], 200);
     }
 
-    public function anular(Venta $venta, VentaService $ventaService): JsonResponse
+    public function anular(Venta $venta, AnularVentaRequest $request, VentaService $ventaService): JsonResponse
     {
-        $ventaService->anular($venta, (int) Auth::id());
+        $ventaService->anular($venta, (int) Auth::id(), $request->validated()['motivo_anulacion']);
 
         return response()->json([
             'success' => true,
             'message' => "Venta #{$venta->numero_factura} anulada y stock restaurado.",
-            'venta' => $venta->fresh(['cliente', 'usuario', 'detalles.variante.producto', 'pagos']),
+            'venta' => $venta->fresh(['cliente', 'usuario', 'usuarioAnulacion', 'detalles.variante.producto', 'pagos']),
         ], 200);
+    }
+
+    public function abonar(Venta $venta, StoreAbonoApartadoRequest $request, VentaService $ventaService): JsonResponse
+    {
+        $pago = $ventaService->registrarAbonoApartado($venta, $request->validated(), (int) Auth::id());
+
+        return response()->json([
+            'success' => true,
+            'message' => "Abono de Bs " . number_format((float) $pago->monto, 2, ',', '.') . " registrado al apartado #{$venta->numero_factura}.",
+            'pago' => $pago,
+            'venta' => $venta->fresh(['cliente', 'usuario', 'detalles.variante.producto', 'pagos']),
+        ], 201);
     }
 }

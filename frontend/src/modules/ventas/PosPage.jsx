@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   Banknote,
   CheckCircle2,
   CreditCard,
+  Layers,
+  LockOpen,
   MessageCircle,
   Minus,
   Plus,
@@ -179,6 +183,8 @@ export default function PosPage() {
 
   const [clientes, setClientes] = useState([]);
   const [productos, setProductos] = useState([]);
+  const [cajaAbierta, setCajaAbierta] = useState(null);
+  const [cajaAnteriorSinCerrar, setCajaAnteriorSinCerrar] = useState(false);
   const [cargando, setCargando] = useState(true);
 
   // Búsqueda y filtro catálogo
@@ -192,7 +198,7 @@ export default function PosPage() {
   const [varianteElegidaId, setVarianteElegidaId] = useState(null);
   const [cantidadModal, setCantidadModal] = useState(1);
 
-  // Carrito y cobro
+  // Carrito, apartados y cobro
   const [carrito, setCarrito] = useState([]);
   const [confirmarVaciar, setConfirmarVaciar] = useState(false);
   const [idCliente, setIdCliente] = useState('');
@@ -200,9 +206,18 @@ export default function PosPage() {
   const [descuento, setDescuento] = useState('');
   const [motivoDescuento, setMotivoDescuento] = useState('');
   const [descuentoMaxVendedor, setDescuentoMaxVendedor] = useState(20);
+  const [tipoVenta, setTipoVenta] = useState('contado'); // 'contado' | 'apartado'
+  const [abonoInicial, setAbonoInicial] = useState('');
+
+  const [pagoMixto, setPagoMixto] = useState(false);
   const [metodoPago, setMetodoPago] = useState('efectivo');
   const [referenciaPago, setReferenciaPago] = useState('');
   const [montoRecibido, setMontoRecibido] = useState('');
+
+  // Pago mixto (2 métodos)
+  const [monto1, setMonto1] = useState('');
+  const [metodo2, setMetodo2] = useState('qr');
+  const [referencia2, setReferencia2] = useState('');
 
   // Mini-modal clienta rápida
   const [modalNuevaClienta, setModalNuevaClienta] = useState(false);
@@ -224,6 +239,8 @@ export default function PosPage() {
       if (res.data.config_cobro?.descuento_max_vendedor_porcentaje !== undefined) {
         setDescuentoMaxVendedor(Number(res.data.config_cobro.descuento_max_vendedor_porcentaje));
       }
+      setCajaAbierta(res.data.caja_abierta || null);
+      setCajaAnteriorSinCerrar(Boolean(res.data.caja_anterior_sin_cerrar));
     } catch (err) {
       toast.error(extractApiError(err, 'No se pudo inicializar el Punto de Venta.'));
     } finally {
@@ -436,6 +453,12 @@ export default function PosPage() {
     setDescuento('');
     setMotivoDescuento('');
     setMontoRecibido('');
+    setAbonoInicial('');
+    setMonto1('');
+    setReferenciaPago('');
+    setReferencia2('');
+    setPagoMixto(false);
+    setTipoVenta('contado');
   };
 
   const totalPrendas = useMemo(
@@ -514,8 +537,18 @@ export default function PosPage() {
   const descuentoNum = carrito.length === 0 ? 0 : descuentoEstado.montoBs;
   const total = carrito.length === 0 ? 0 : redondear2(Math.max(0, subtotal - descuentoNum));
 
+  const abonoInicialRaw = redondear2(String(abonoInicial || '').replace(',', '.'));
+  const montoACobrarHoy =
+    tipoVenta === 'apartado'
+      ? redondear2(Math.max(0, Math.min(total, Number.isNaN(abonoInicialRaw) ? 0 : abonoInicialRaw)))
+      : total;
+
+  const monto1Raw = redondear2(String(monto1 || '').replace(',', '.'));
+  const monto1Num = redondear2(Math.max(0, Math.min(montoACobrarHoy, Number.isNaN(monto1Raw) ? 0 : monto1Raw)));
+  const monto2Num = redondear2(Math.max(0, montoACobrarHoy - monto1Num));
+
   const recibidoEstado = useMemo(() => {
-    if (metodoPago !== 'efectivo' || carrito.length === 0) {
+    if (pagoMixto || metodoPago !== 'efectivo' || carrito.length === 0 || montoACobrarHoy <= 0) {
       return { valido: true, valor: 0, cambio: 0, falta: 0, vacio: true, error: '' };
     }
 
@@ -525,7 +558,7 @@ export default function PosPage() {
         valido: false,
         valor: 0,
         cambio: 0,
-        falta: total,
+        falta: montoACobrarHoy,
         vacio: true,
         error: '',
       };
@@ -536,19 +569,19 @@ export default function PosPage() {
         valido: false,
         valor: 0,
         cambio: 0,
-        falta: total,
+        falta: montoACobrarHoy,
         vacio: false,
         error: 'Ingresa un monto válido (máximo 2 decimales).',
       };
     }
 
     const valor = redondear2(raw.replace(',', '.'));
-    if (valor < total) {
+    if (valor < montoACobrarHoy) {
       return {
         valido: false,
         valor,
         cambio: 0,
-        falta: redondear2(total - valor),
+        falta: redondear2(montoACobrarHoy - valor),
         vacio: false,
         error: '',
       };
@@ -557,18 +590,20 @@ export default function PosPage() {
     return {
       valido: true,
       valor,
-      cambio: redondear2(valor - total),
+      cambio: redondear2(valor - montoACobrarHoy),
       falta: 0,
       vacio: false,
       error: '',
     };
-  }, [metodoPago, montoRecibido, carrito.length, total]);
+  }, [pagoMixto, metodoPago, montoRecibido, carrito.length, montoACobrarHoy]);
 
   const puedeConfirmar =
     !procesando &&
     carrito.length > 0 &&
+    Boolean(cajaAbierta) &&
+    !cajaAnteriorSinCerrar &&
     descuentoEstado.valido &&
-    (metodoPago !== 'efectivo' || recibidoEstado.valido);
+    (pagoMixto || metodoPago !== 'efectivo' || montoACobrarHoy <= 0 || recibidoEstado.valido);
 
   const seleccionarMetodoPago = (nuevoMetodo) => {
     setMetodoPago(nuevoMetodo);
@@ -579,7 +614,7 @@ export default function PosPage() {
   };
 
   const aplicarExacto = () => {
-    setMontoRecibido(formatearInputDecimal(total));
+    setMontoRecibido(formatearInputDecimal(montoACobrarHoy));
   };
 
   const sumarBillete = (billete) => {
@@ -634,6 +669,10 @@ export default function PosPage() {
   const confirmarVenta = async () => {
     if (procesandoRef.current) return;
 
+    if (!cajaAbierta || cajaAnteriorSinCerrar) {
+      toast.error('Debes tener una caja abierta del día actual para registrar ventas.');
+      return;
+    }
     if (carrito.length === 0) {
       toast.error('Agrega al menos una prenda al carrito para cobrar.');
       return;
@@ -642,11 +681,19 @@ export default function PosPage() {
       toast.error(descuentoEstado.error || 'Revisa el descuento ingresado.');
       return;
     }
-    if (metodoPago === 'efectivo' && !recibidoEstado.valido) {
+    if (tipoVenta === 'apartado' && !idCliente) {
+      toast.error('Para un apartado debes seleccionar a la clienta.');
+      return;
+    }
+    if (!pagoMixto && metodoPago === 'efectivo' && montoACobrarHoy > 0 && !recibidoEstado.valido) {
       toast.error(
         recibidoEstado.error ||
-          `Ingresa el monto recibido en efectivo (mínimo ${formatMoney(total)}).`
+          `Ingresa el monto recibido en efectivo (mínimo ${formatMoney(montoACobrarHoy)}).`
       );
+      return;
+    }
+    if (pagoMixto && montoACobrarHoy > 0 && (monto1Num <= 0 || monto2Num <= 0)) {
+      toast.error('En pago mixto ambos métodos deben tener un monto mayor a Bs 0,00.');
       return;
     }
 
@@ -658,14 +705,33 @@ export default function PosPage() {
         descuento_tipo: descuentoTipo,
         descuento_valor: descuentoEstado.valor,
         motivo_descuento: descuentoNum > 0 ? (motivoDescuento.trim() || null) : null,
-        metodo_pago: metodoPago,
-        monto_recibido: metodoPago === 'efectivo' ? recibidoEstado.valor : null,
-        referencia_pago: metodoPago !== 'efectivo' ? (referenciaPago.trim() || null) : null,
+        tipo_venta: tipoVenta,
+        abono_inicial: tipoVenta === 'apartado' ? montoACobrarHoy : undefined,
         items: carrito.map((item) => ({
           id_variante: item.id_variante,
           cantidad: item.cantidad,
         })),
       };
+
+      if (pagoMixto && montoACobrarHoy > 0) {
+        payload.pagos = [
+          {
+            metodo: metodoPago,
+            monto: monto1Num,
+            referencia: metodoPago !== 'efectivo' ? (referenciaPago.trim() || null) : null,
+          },
+          {
+            metodo: metodo2,
+            monto: monto2Num,
+            referencia: metodo2 !== 'efectivo' ? (referencia2.trim() || null) : null,
+          },
+        ];
+      } else {
+        payload.metodo_pago = metodoPago;
+        payload.monto_recibido =
+          metodoPago === 'efectivo' && montoACobrarHoy > 0 ? recibidoEstado.valor : null;
+        payload.referencia_pago = metodoPago !== 'efectivo' ? (referenciaPago.trim() || null) : null;
+      }
 
       const res = await api.post('/ventas', payload);
       setVentaCompletada(res.data.venta);
@@ -676,8 +742,13 @@ export default function PosPage() {
       setMotivoDescuento('');
       setMetodoPago('efectivo');
       setReferenciaPago('');
+      setReferencia2('');
+      setMonto1('');
       setMontoRecibido('');
+      setAbonoInicial('');
       setIdCliente('');
+      setTipoVenta('contado');
+      setPagoMixto(false);
       cargarDatos();
     } catch (err) {
       toast.error(extractApiError(err, 'No se pudo completar la venta.'));
@@ -696,7 +767,31 @@ export default function PosPage() {
             Toca una prenda para elegir su talla, tono y cantidad, y emite el comprobante.
           </p>
         </div>
+        {cajaAbierta && !cajaAnteriorSinCerrar && (
+          <Badge variante="success">
+            Caja abierta · {cajaAbierta.sucursal}
+          </Badge>
+        )}
       </div>
+
+      {!cargando && (!cajaAbierta || cajaAnteriorSinCerrar) && (
+        <div className="rounded-2xl border border-danger/30 bg-danger-bg px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-danger">
+          <div className="flex items-start gap-2.5 text-xs sm:text-sm">
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">
+                {cajaAnteriorSinCerrar
+                  ? 'Existe una caja de un día anterior sin cerrar.'
+                  : 'No hay una caja abierta para la jornada de hoy.'}
+              </p>
+              <p>No puedes registrar ventas hasta abrir la caja del día.</p>
+            </div>
+          </div>
+          <Link to="/pagos" className="btn-boutique py-2 px-4 text-xs">
+            <LockOpen className="w-4 h-4" /> Ir a Arqueo Diario
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Catálogo uniforme izquierda */}
@@ -812,10 +907,37 @@ export default function PosPage() {
           )}
 
           <div className="p-4 space-y-4">
+            {/* Tipo de operación: Contado vs Apartado */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setTipoVenta('contado')}
+                className={`rounded-xl border py-2 text-xs font-bold transition ${
+                  tipoVenta === 'contado'
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white border-line text-wine'
+                }`}
+              >
+                Venta al Contado
+              </button>
+              <button
+                type="button"
+                onClick={() => setTipoVenta('apartado')}
+                className={`rounded-xl border py-2 text-xs font-bold transition ${
+                  tipoVenta === 'apartado'
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white border-line text-wine'
+                }`}
+              >
+                Apartado / Abono
+              </button>
+            </div>
+
             {/* Clienta */}
             <div>
               <label htmlFor="pos-cliente" className="label-boutique flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-primary" /> Clienta (Opcional)
+                <UserCheck className="w-3.5 h-3.5 text-primary" /> Clienta{' '}
+                {tipoVenta === 'apartado' ? '(Obligatoria)' : '(Opcional)'}
               </label>
               <div className="flex items-center gap-2">
                 <select
@@ -824,7 +946,9 @@ export default function PosPage() {
                   onChange={(e) => setIdCliente(e.target.value)}
                   className="input-boutique flex-1 min-w-0"
                 >
-                  <option value="">Público General</option>
+                  <option value="">
+                    {tipoVenta === 'apartado' ? 'Selecciona una clienta...' : 'Público General'}
+                  </option>
                   {clientes.map((c) => (
                     <option key={c.id_cliente} value={c.id_cliente}>
                       {c.nombre_completo} {c.telefono ? `(${c.telefono})` : ''}
@@ -850,7 +974,7 @@ export default function PosPage() {
             {/* Ítems del carrito */}
             <div className="max-h-64 overflow-y-auto divide-y divide-line border border-line rounded-xl bg-appBg/40">
               {carrito.length === 0 ? (
-                <p className="py-8 px-4 text-center text-xs text-muted">
+                <p className="py-7 px-4 text-center text-xs text-muted">
                   Toca una variante de prenda para añadirla al carrito.
                 </p>
               ) : (
@@ -905,9 +1029,41 @@ export default function PosPage() {
               )}
             </div>
 
-            {/* Método de pago */}
+            {tipoVenta === 'apartado' && (
+              <div>
+                <label className="label-boutique">Abono inicial cobrado hoy (Bs)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max={total}
+                  step="0.50"
+                  value={abonoInicial}
+                  onChange={(e) => setAbonoInicial(e.target.value)}
+                  placeholder="Ej. 50.00"
+                  className="input-boutique font-bold"
+                />
+              </div>
+            )}
+
+            {/* Método de pago + Toggle Pago Mixto */}
             <div>
-              <span className="label-boutique">Método de pago</span>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="label-boutique mb-0">
+                  {pagoMixto ? 'Método 1' : 'Método de pago'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPagoMixto((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border transition ${
+                    pagoMixto
+                      ? 'bg-wine text-white border-wine'
+                      : 'bg-white text-wine border-line hover:bg-peach-light'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" /> {pagoMixto ? 'Pago mixto ON' : 'Dividir en 2 métodos'}
+                </button>
+              </div>
+
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Método de pago">
                 {METODOS_PAGO.map((m) => {
                   const Icono = m.icono;
@@ -931,6 +1087,62 @@ export default function PosPage() {
                 })}
               </div>
             </div>
+
+            {pagoMixto && (
+              <div className="rounded-xl border border-line bg-peach-light/30 p-3 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="label-boutique">Monto 1 ({metodoPago})</label>
+                    <input
+                      type="number"
+                      min="0.10"
+                      max={montoACobrarHoy}
+                      step="0.50"
+                      value={monto1}
+                      onChange={(e) => setMonto1(e.target.value)}
+                      className="input-boutique py-1.5"
+                    />
+                  </div>
+                  {metodoPago !== 'efectivo' && (
+                    <div>
+                      <label className="label-boutique">Ref. 1</label>
+                      <input
+                        type="text"
+                        value={referenciaPago}
+                        onChange={(e) => setReferenciaPago(e.target.value)}
+                        className="input-boutique py-1.5"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="label-boutique">Método 2 ({formatMoney(monto2Num)})</label>
+                    <select
+                      value={metodo2}
+                      onChange={(e) => setMetodo2(e.target.value)}
+                      className="input-boutique py-1.5"
+                    >
+                      {METODOS_PAGO.map((m) => (
+                        <option key={m.id} value={m.id}>{m.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {metodo2 !== 'efectivo' && (
+                    <div>
+                      <label className="label-boutique">Ref. 2</label>
+                      <input
+                        type="text"
+                        value={referencia2}
+                        onChange={(e) => setReferencia2(e.target.value)}
+                        className="input-boutique py-1.5"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Descuento + Recibido o Referencia */}
             <div className="space-y-3">
@@ -1009,78 +1221,80 @@ export default function PosPage() {
                 </div>
               )}
 
-              {metodoPago === 'efectivo' ? (
-                <div className="space-y-2">
-                  <label htmlFor="pos-monto-recibido" className="label-boutique">
-                    Recibido (Bs) *
-                  </label>
-                  <input
-                    id="pos-monto-recibido"
-                    type="text"
-                    inputMode="decimal"
-                    value={montoRecibido}
-                    onChange={(e) => setMontoRecibido(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (puedeConfirmar) {
-                          confirmarVenta();
+              {!pagoMixto && (
+                metodoPago === 'efectivo' ? (
+                  <div className="space-y-2">
+                    <label htmlFor="pos-monto-recibido" className="label-boutique">
+                      Recibido (Bs){montoACobrarHoy > 0 ? ' *' : ''}
+                    </label>
+                    <input
+                      id="pos-monto-recibido"
+                      type="text"
+                      inputMode="decimal"
+                      value={montoRecibido}
+                      onChange={(e) => setMontoRecibido(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (puedeConfirmar) {
+                            confirmarVenta();
+                          }
                         }
-                      }
-                    }}
-                    placeholder="0,00"
-                    aria-invalid={Boolean(recibidoEstado.error)}
-                    aria-describedby={recibidoEstado.error ? 'pos-recibido-error' : undefined}
-                    className={`input-boutique ${
-                      recibidoEstado.error
-                        ? 'border-danger bg-danger-bg/40 focus:border-danger focus:ring-danger/20'
-                        : ''
-                    }`}
-                  />
-                  {recibidoEstado.error && (
-                    <p id="pos-recibido-error" role="alert" className="text-xs font-semibold text-danger">
-                      {recibidoEstado.error}
-                    </p>
-                  )}
+                      }}
+                      placeholder="0,00"
+                      aria-invalid={Boolean(recibidoEstado.error)}
+                      aria-describedby={recibidoEstado.error ? 'pos-recibido-error' : undefined}
+                      className={`input-boutique ${
+                        recibidoEstado.error
+                          ? 'border-danger bg-danger-bg/40 focus:border-danger focus:ring-danger/20'
+                          : ''
+                      }`}
+                    />
+                    {recibidoEstado.error && (
+                      <p id="pos-recibido-error" role="alert" className="text-xs font-semibold text-danger">
+                        {recibidoEstado.error}
+                      </p>
+                    )}
 
-                  {/* Botones rápidos de efectivo (Exacto + billetes de Bolivia) */}
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      disabled={carrito.length === 0}
-                      onClick={aplicarExacto}
-                      className="rounded-lg border border-primary/40 bg-peach-light/80 px-2.5 py-1 text-xs font-bold text-primary hover:bg-grad-accent hover:text-white hover:border-transparent transition disabled:opacity-40"
-                    >
-                      Exacto
-                    </button>
-                    {BILLETES_BOLIVIA.map((billete) => (
+                    {/* Botones rápidos de efectivo (Exacto + billetes de Bolivia) */}
+                    <div className="flex flex-wrap gap-1.5">
                       <button
-                        key={billete}
                         type="button"
-                        disabled={carrito.length === 0}
-                        onClick={() => sumarBillete(billete)}
-                        className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-bold text-wine hover:bg-peach-light transition disabled:opacity-40"
+                        disabled={carrito.length === 0 || montoACobrarHoy <= 0}
+                        onClick={aplicarExacto}
+                        className="rounded-lg border border-primary/40 bg-peach-light/80 px-2.5 py-1 text-xs font-bold text-primary hover:bg-grad-accent hover:text-white hover:border-transparent transition disabled:opacity-40"
                       >
-                        +{billete}
+                        Exacto
                       </button>
-                    ))}
+                      {BILLETES_BOLIVIA.map((billete) => (
+                        <button
+                          key={billete}
+                          type="button"
+                          disabled={carrito.length === 0 || montoACobrarHoy <= 0}
+                          onClick={() => sumarBillete(billete)}
+                          className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-bold text-wine hover:bg-peach-light transition disabled:opacity-40"
+                        >
+                          +{billete}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div>
-                  <label htmlFor="pos-referencia-pago" className="label-boutique">
-                    N° Referencia (opcional)
-                  </label>
-                  <input
-                    id="pos-referencia-pago"
-                    type="text"
-                    maxLength={100}
-                    value={referenciaPago}
-                    onChange={(e) => setReferenciaPago(e.target.value)}
-                    placeholder="N° comprobante o código"
-                    className="input-boutique"
-                  />
-                </div>
+                ) : (
+                  <div>
+                    <label htmlFor="pos-referencia-pago" className="label-boutique">
+                      N° Referencia (opcional)
+                    </label>
+                    <input
+                      id="pos-referencia-pago"
+                      type="text"
+                      maxLength={100}
+                      value={referenciaPago}
+                      onChange={(e) => setReferenciaPago(e.target.value)}
+                      placeholder="N° comprobante o código"
+                      className="input-boutique"
+                    />
+                  </div>
+                )
               )}
             </div>
 
@@ -1102,13 +1316,21 @@ export default function PosPage() {
                   <span className="font-semibold">- {formatMoney(descuentoNum)}</span>
                 </div>
               )}
-
               <div className="flex justify-between items-baseline border-t border-line pt-2">
-                <span className="font-bold text-wine">Total a Cobrar</span>
+                <span className="font-bold text-wine">
+                  {tipoVenta === 'apartado' ? 'Total Apartado' : 'Total a Cobrar'}
+                </span>
                 <span className="text-xl font-extrabold text-primary">{formatMoney(total)}</span>
               </div>
 
-              {metodoPago === 'efectivo' && (
+              {tipoVenta === 'apartado' && (
+                <div className="flex justify-between text-xs font-bold text-wine">
+                  <span>Cobrado hoy en caja</span>
+                  <span className="text-success">{formatMoney(montoACobrarHoy)}</span>
+                </div>
+              )}
+
+              {!pagoMixto && metodoPago === 'efectivo' && montoACobrarHoy > 0 && (
                 <>
                   <div className="flex justify-between text-xs text-muted pt-1">
                     <span>Recibido</span>

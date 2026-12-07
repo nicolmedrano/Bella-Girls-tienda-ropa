@@ -95,6 +95,9 @@ export default function App() {
               <Route path="productos/:id" element={<ProductoDetallePage />} />
               <Route path="productos/:id/editar" element={<ProductoFormPage />} />
 
+              {/* Arqueo Diario de Caja (Vendedor ve su caja, Admin ve todas) */}
+              <Route path="pagos" element={<PagosArqueoPage />} />
+
               {/* Módulos de Administrador */}
               <Route
                 path="categorias"
@@ -125,14 +128,6 @@ export default function App() {
                 element={
                   <RutaProtegida soloAdmin>
                     <ProveedoresPage />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="pagos"
-                element={
-                  <RutaProtegida soloAdmin>
-                    <PagosArqueoPage />
                   </RutaProtegida>
                 }
               />

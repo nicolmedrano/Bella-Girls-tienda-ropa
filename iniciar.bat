@@ -36,6 +36,10 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr :8000 ^| findstr LISTENING') 
     echo [INFO] Cerrando proceso previo en puerto 8000 (PID: %%a)...
     taskkill /F /PID %%a >nul 2>&1
 )
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr :5173 ^| findstr LISTENING') do (
+    echo [INFO] Cerrando proceso previo en puerto 5173 (PID: %%a)...
+    taskkill /F /PID %%a >nul 2>&1
+)
 
 :: Iniciar Backend Laravel en ventana separada
 start "Bella Girls - Backend API (8000)" cmd /k "cd /d "%~dp0backend" && php artisan serve"
