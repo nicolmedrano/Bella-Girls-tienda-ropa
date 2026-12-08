@@ -65,11 +65,21 @@ const PALETA_CATEGORIAS = [
 const initialSectionState = { loading: true, data: null, error: false };
 
 function VariacionBadge({ valor }) {
-  if (valor === null || valor === undefined || Number.isNaN(Number(valor))) {
-    return null;
+  const num = Number(valor);
+  if (
+    valor === null ||
+    valor === undefined ||
+    Number.isNaN(num) ||
+    !Number.isFinite(num)
+  ) {
+    return (
+      <p className="text-xs font-bold mt-1.5 flex items-center gap-1 text-muted">
+        <span>—</span>
+        <span className="font-medium text-muted">vs periodo anterior</span>
+      </p>
+    );
   }
 
-  const num = Number(valor);
   const positivo = num > 0;
   const negativo = num < 0;
   const simbolo = positivo ? '▲' : negativo ? '▼' : '•';
@@ -187,13 +197,16 @@ export default function DashboardPage() {
 
   const requestIdPeriodoRef = useRef(0);
   const requestIdFijosRef = useRef(0);
+  const ultimaCargaRef = useRef(0);
 
-  const cargarPorPeriodo = useCallback(async (periodoSeleccionado) => {
+  const cargarPorPeriodo = useCallback(async (periodoSeleccionado, { silencioso = false } = {}) => {
     const reqId = ++requestIdPeriodoRef.current;
 
-    setResumen((prev) => ({ ...prev, loading: true, error: false }));
-    setClientes((prev) => ({ ...prev, loading: true, error: false }));
-    setTopPrendas((prev) => ({ ...prev, loading: true, error: false }));
+    if (!silencioso) {
+      setResumen((prev) => ({ ...prev, loading: true, error: false }));
+      setClientes((prev) => ({ ...prev, loading: true, error: false }));
+      setTopPrendas((prev) => ({ ...prev, loading: true, error: false }));
+    }
 
     const [resRes, cliRes, topRes] = await Promise.allSettled([
       api.get('/dashboard/resumen', { params: { periodo: periodoSeleccionado } }),
@@ -220,12 +233,14 @@ export default function DashboardPage() {
     );
   }, []);
 
-  const cargarFijos = useCallback(async () => {
+  const cargarFijos = useCallback(async ({ silencioso = false } = {}) => {
     const reqId = ++requestIdFijosRef.current;
 
-    setStockCategorias((prev) => ({ ...prev, loading: true, error: false }));
-    setIngresosCompras((prev) => ({ ...prev, loading: true, error: false }));
-    setUltimasVentas((prev) => ({ ...prev, loading: true, error: false }));
+    if (!silencioso) {
+      setStockCategorias((prev) => ({ ...prev, loading: true, error: false }));
+      setIngresosCompras((prev) => ({ ...prev, loading: true, error: false }));
+      setUltimasVentas((prev) => ({ ...prev, loading: true, error: false }));
+    }
 
     const [catRes, ingRes, ultRes] = await Promise.allSettled([
       api.get('/dashboard/stock-categorias'),
@@ -252,13 +267,38 @@ export default function DashboardPage() {
     );
   }, []);
 
-  useEffect(() => {
-    cargarFijos();
-  }, [cargarFijos]);
+  const cargarTodo = useCallback(
+    (periodoSeleccionado, opciones = {}) => {
+      ultimaCargaRef.current = Date.now();
+      cargarPorPeriodo(periodoSeleccionado, opciones);
+      cargarFijos(opciones);
+    },
+    [cargarPorPeriodo, cargarFijos]
+  );
 
   useEffect(() => {
-    cargarPorPeriodo(periodo);
-  }, [periodo, cargarPorPeriodo]);
+    cargarTodo(periodo);
+  }, [periodo, cargarTodo]);
+
+  useEffect(() => {
+    const refrescarAlVolver = () => {
+      if (document.visibilityState && document.visibilityState !== 'visible') {
+        return;
+      }
+      if (Date.now() - ultimaCargaRef.current < 300) {
+        return;
+      }
+      cargarTodo(periodo, { silencioso: true });
+    };
+
+    window.addEventListener('focus', refrescarAlVolver);
+    document.addEventListener('visibilitychange', refrescarAlVolver);
+
+    return () => {
+      window.removeEventListener('focus', refrescarAlVolver);
+      document.removeEventListener('visibilitychange', refrescarAlVolver);
+    };
+  }, [periodo, cargarTodo]);
 
   const hayErrorRed =
     resumen.error ||

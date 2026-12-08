@@ -169,7 +169,7 @@ export default function ProductosTablaPage() {
           className="input-boutique sm:w-56"
         >
           <option value="">Todo el stock</option>
-          <option value="critico">Agotadas / stock bajo (≤ 5 u.)</option>
+          <option value="critico">Agotadas / stock bajo</option>
         </select>
 
         {(buscar || categoriaId || stockFiltro) && (

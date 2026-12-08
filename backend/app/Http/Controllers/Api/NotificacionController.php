@@ -17,32 +17,24 @@ class NotificacionController extends Controller
     {
         $usuario = $request->user();
         $esAdmin = $usuario && $usuario->esAdmin();
-        $ahora = Carbon::now();
+        $ahora = Carbon::now('America/La_Paz');
 
         $notificaciones = [];
 
-        // 1. Alertas de stock agotado o bajo en variantes activas de prendas activas
-        $variantesCriticas = ProductoVariante::with(['producto.categoria'])
-            ->where('estado', true)
-            ->whereHas('producto', fn ($q) => $q->where('estado', true))
-            ->orderBy('stock_actual', 'asc')
-            ->get()
-            ->filter(function (ProductoVariante $v) {
-                $umbral = max(5, (int) ($v->producto->stock_minimo ?? 5));
-                return $v->stock_actual <= $umbral;
-            })
-            ->take(20);
+        // 1. Alertas de stock agotado o bajo según regla única (conteo real sin recorte)
+        $resumenCritico = ProductoVariante::resumenCritico();
+        $conteoAgotados = $resumenCritico['agotadas'];
+        $conteoStockBajo = $resumenCritico['stock_bajo'];
 
-        $conteoAgotados = 0;
-        $conteoStockBajo = 0;
+        $variantesCriticas = ProductoVariante::criticas()
+            ->with(['producto.categoria'])
+            ->orderBy('stock_actual', 'asc')
+            ->orderBy('id_variante', 'asc')
+            ->take(20)
+            ->get();
 
         foreach ($variantesCriticas as $v) {
             $esAgotado = $v->stock_actual <= 0;
-            if ($esAgotado) {
-                $conteoAgotados++;
-            } else {
-                $conteoStockBajo++;
-            }
 
             $nombreProducto = $v->producto?->nombre ?? 'Prenda';
             $notificaciones[] = [

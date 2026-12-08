@@ -41,9 +41,11 @@ class ProductoController extends Controller
         }
 
         if ($request->get('stock') === 'critico') {
-            $query->whereRaw(
-                '(SELECT COALESCE(SUM(vp.stock_actual), 0) FROM variantes_producto vp WHERE vp.id_producto = productos.id_producto AND vp.estado = true) <= 5'
-            );
+            $query->where('productos.estado', true)
+                ->whereIn(
+                    'productos.id_producto',
+                    ProductoVariante::criticas()->select('variantes_producto.id_producto')
+                );
         }
 
         $perPage = $request->boolean('incluir_inactivos') ? 15 : 12;

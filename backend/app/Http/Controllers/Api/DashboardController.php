@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
+use App\Models\ProductoVariante;
 use App\Models\Venta;
 use Carbon\Carbon;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,51 +86,63 @@ class DashboardController extends Controller
     private function resolverPeriodo(string $periodo): array
     {
         Carbon::setLocale('es');
-        $ahora = Carbon::now();
+        $ahora = Carbon::now('America/La_Paz');
 
         switch ($periodo) {
             case 'hoy':
-                return [
-                    'clave' => 'hoy',
-                    'etiqueta' => 'Hoy',
-                    'inicio' => $ahora->copy()->startOfDay(),
-                    'fin' => $ahora->copy()->endOfDay(),
-                    'prevInicio' => $ahora->copy()->subDay()->startOfDay(),
-                    'prevFin' => $ahora->copy()->subDay()->endOfDay(),
-                ];
+                $clave = 'hoy';
+                $etiqueta = 'Hoy';
+                $inicio = $ahora->copy()->startOfDay();
+                $fin = $ahora->copy()->endOfDay();
+                break;
 
             case '7d':
-                return [
-                    'clave' => '7d',
-                    'etiqueta' => 'Últimos 7 días',
-                    'inicio' => $ahora->copy()->subDays(6)->startOfDay(),
-                    'fin' => $ahora->copy()->endOfDay(),
-                    'prevInicio' => $ahora->copy()->subDays(13)->startOfDay(),
-                    'prevFin' => $ahora->copy()->subDays(7)->endOfDay(),
-                ];
+                $clave = '7d';
+                $etiqueta = 'Últimos 7 días';
+                $inicio = $ahora->copy()->subDays(6)->startOfDay();
+                $fin = $ahora->copy()->endOfDay();
+                break;
 
             case '6m':
-                $inicio6m = $ahora->copy()->subMonthsNoOverflow(5)->startOfMonth()->startOfDay();
-                return [
-                    'clave' => '6m',
-                    'etiqueta' => 'Últimos 6 meses',
-                    'inicio' => $inicio6m,
-                    'fin' => $ahora->copy()->endOfDay(),
-                    'prevInicio' => $inicio6m->copy()->subMonthsNoOverflow(6)->startOfMonth()->startOfDay(),
-                    'prevFin' => $inicio6m->copy()->subSecond(),
-                ];
+                $clave = '6m';
+                $etiqueta = 'Últimos 6 meses';
+                $inicio = $ahora->copy()->subMonthsNoOverflow(5)->startOfMonth()->startOfDay();
+                $fin = $ahora->copy()->endOfDay();
+                break;
 
             case 'mes':
             default:
-                return [
-                    'clave' => 'mes',
-                    'etiqueta' => 'Este mes',
-                    'inicio' => $ahora->copy()->startOfMonth()->startOfDay(),
-                    'fin' => $ahora->copy()->endOfDay(),
-                    'prevInicio' => $ahora->copy()->subMonthNoOverflow()->startOfMonth()->startOfDay(),
-                    'prevFin' => $ahora->copy()->subMonthNoOverflow()->endOfMonth()->endOfDay(),
-                ];
+                $clave = 'mes';
+                $etiqueta = 'Este mes';
+                $inicio = $ahora->copy()->startOfMonth()->startOfDay();
+                $fin = $ahora->copy()->endOfDay();
+                break;
         }
+
+        // Período inmediatamente anterior de exactamente el mismo largo en días calendario
+        $dias = (int) $inicio->copy()->startOfDay()->diffInDays($fin->copy()->startOfDay()) + 1;
+        $prevFin = $inicio->copy()->subSecond();
+        $prevInicio = $inicio->copy()->subDays($dias)->startOfDay();
+
+        return [
+            'clave' => $clave,
+            'etiqueta' => $etiqueta,
+            'inicio' => $inicio,
+            'fin' => $fin,
+            'prevInicio' => $prevInicio,
+            'prevFin' => $prevFin,
+        ];
+    }
+
+    /**
+     * Consulta base compartida para stock activo (variantes activas de productos activos).
+     */
+    private function baseStockActivoQuery(): QueryBuilder
+    {
+        return DB::table('variantes_producto')
+            ->join('productos', 'variantes_producto.id_producto', '=', 'productos.id_producto')
+            ->where('productos.estado', true)
+            ->where('variantes_producto.estado', true);
     }
 
     private function calcularVariacion(float|int $actual, float|int $anterior): ?float
@@ -162,29 +176,10 @@ class DashboardController extends Controller
         $pedidos = (int) ($ventasActual->pedidos ?? 0);
         $pedidosPrev = (int) ($ventasAnterior->pedidos ?? 0);
 
-        $prendasEnStock = (int) DB::table('variantes_producto')
-            ->join('productos', 'variantes_producto.id_producto', '=', 'productos.id_producto')
-            ->where('productos.estado', true)
-            ->where('variantes_producto.estado', true)
+        $prendasEnStock = (int) $this->baseStockActivoQuery()
             ->sum('variantes_producto.stock_actual');
 
-        $subStockPorProducto = DB::table('productos')
-            ->leftJoin('variantes_producto', function ($join) {
-                $join->on('productos.id_producto', '=', 'variantes_producto.id_producto')
-                    ->where('variantes_producto.estado', true);
-            })
-            ->where('productos.estado', true)
-            ->groupBy('productos.id_producto')
-            ->selectRaw('productos.id_producto, COALESCE(SUM(variantes_producto.stock_actual), 0) as stock_total');
-
-        $conteoCritico = DB::query()
-            ->fromSub($subStockPorProducto, 'ps')
-            ->selectRaw('
-                COALESCE(SUM(CASE WHEN stock_total = 0 THEN 1 ELSE 0 END), 0) as agotadas,
-                COALESCE(SUM(CASE WHEN stock_total > 0 AND stock_total <= 5 THEN 1 ELSE 0 END), 0) as stock_bajo,
-                COALESCE(SUM(CASE WHEN stock_total <= 5 THEN 1 ELSE 0 END), 0) as total_critico
-            ')
-            ->first();
+        $conteoCritico = ProductoVariante::resumenCritico();
 
         return [
             'periodo' => [
@@ -206,9 +201,9 @@ class DashboardController extends Controller
                 'variacion' => null,
             ],
             'stock_critico' => [
-                'total' => (int) ($conteoCritico->total_critico ?? 0),
-                'agotadas' => (int) ($conteoCritico->agotadas ?? 0),
-                'stock_bajo' => (int) ($conteoCritico->stock_bajo ?? 0),
+                'total' => $conteoCritico['total'],
+                'agotadas' => $conteoCritico['agotadas'],
+                'stock_bajo' => $conteoCritico['stock_bajo'],
                 'variacion' => null,
             ],
         ];
@@ -246,17 +241,13 @@ class DashboardController extends Controller
 
     private function obtenerStockCategorias(): array
     {
-        $rows = DB::table('categorias')
-            ->join('productos', 'categorias.id_categoria', '=', 'productos.id_categoria')
-            ->join('variantes_producto', 'productos.id_producto', '=', 'variantes_producto.id_producto')
-            ->where('categorias.estado', true)
-            ->where('productos.estado', true)
-            ->where('variantes_producto.estado', true)
+        $rows = $this->baseStockActivoQuery()
+            ->leftJoin('categorias', 'productos.id_categoria', '=', 'categorias.id_categoria')
             ->groupBy('categorias.id_categoria', 'categorias.nombre')
-            ->select('categorias.nombre', DB::raw('SUM(variantes_producto.stock_actual) as total_stock'))
+            ->selectRaw("COALESCE(categorias.nombre, 'Sin categoría') as nombre, SUM(variantes_producto.stock_actual) as total_stock")
             ->havingRaw('SUM(variantes_producto.stock_actual) > 0')
             ->orderByDesc('total_stock')
-            ->orderBy('categorias.nombre')
+            ->orderBy('nombre')
             ->get();
 
         $maxCategorias = 5;
@@ -324,7 +315,7 @@ class DashboardController extends Controller
     private function obtenerIngresosCompras(): array
     {
         Carbon::setLocale('es');
-        $ahora = Carbon::now();
+        $ahora = Carbon::now('America/La_Paz');
         $inicio = $ahora->copy()->subMonthsNoOverflow(5)->startOfMonth()->startOfDay();
         $fin = $ahora->copy()->endOfDay();
 

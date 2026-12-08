@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductoVariante extends Model
@@ -74,5 +75,39 @@ class ProductoVariante extends Model
     {
         $nombre = $this->producto ? $this->producto->nombre : 'Prenda';
         return "{$nombre} (Talla: {$this->talla}, Color: {$this->color})";
+    }
+
+    /**
+     * Regla única de stock crítico: variantes activas de productos activos
+     * con stock_actual <= stock_minimo del producto (0 = agotada).
+     */
+    public function scopeCriticas(Builder $query): Builder
+    {
+        return $query
+            ->where('variantes_producto.estado', true)
+            ->whereHas('producto', function (Builder $q) {
+                $q->where('productos.estado', true)
+                    ->whereColumn('variantes_producto.stock_actual', '<=', 'productos.stock_minimo');
+            });
+    }
+
+    /**
+     * Conteo unificado de variantes críticas (total, agotadas, stock_bajo).
+     */
+    public static function resumenCritico(): array
+    {
+        $row = static::criticas()
+            ->selectRaw('
+                COUNT(*) as total,
+                COALESCE(SUM(CASE WHEN variantes_producto.stock_actual <= 0 THEN 1 ELSE 0 END), 0) as agotadas,
+                COALESCE(SUM(CASE WHEN variantes_producto.stock_actual > 0 THEN 1 ELSE 0 END), 0) as stock_bajo
+            ')
+            ->first();
+
+        return [
+            'total' => (int) ($row->total ?? 0),
+            'agotadas' => (int) ($row->agotadas ?? 0),
+            'stock_bajo' => (int) ($row->stock_bajo ?? 0),
+        ];
     }
 }
