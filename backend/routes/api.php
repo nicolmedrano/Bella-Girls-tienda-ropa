@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CajaController;
 use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DevolucionController;
+use App\Http\Controllers\Api\MovimientoCajaController;
 use App\Http\Controllers\Api\NotificacionController;
 use App\Http\Controllers\Api\PagoController;
 use App\Http\Controllers\Api\ProductoController;
@@ -71,6 +74,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/ventas', [VentaController::class, 'store']);
     Route::get('/ventas/{venta}', [VentaController::class, 'show']);
     Route::patch('/ventas/{venta}/anular', [VentaController::class, 'anular']);
+    Route::post('/ventas/{venta}/abonos', [VentaController::class, 'abonar']);
+
+    // Arqueo diario de caja, movimientos, devoluciones y pagos (Vendedor ve solo lo suyo, Admin ve todo)
+    Route::get('/pagos', [PagoController::class, 'index']);
+    Route::patch('/pagos/{pago}/verificar', [CajaController::class, 'verificarPago']);
+
+    Route::get('/cajas/actual', [CajaController::class, 'actual']);
+    Route::get('/cajas/historial', [CajaController::class, 'historial']);
+    Route::get('/cajas/auditoria', [CajaController::class, 'auditoria']);
+    Route::post('/cajas/abrir', [CajaController::class, 'abrir']);
+    Route::get('/cajas/{caja}', [CajaController::class, 'show']);
+    Route::post('/cajas/{caja}/cerrar', [CajaController::class, 'cerrar']);
+    Route::get('/cajas/{caja}/pdf', [CajaController::class, 'descargarPdf']);
+
+    Route::post('/movimientos-caja', [MovimientoCajaController::class, 'store']);
+    Route::get('/devoluciones', [DevolucionController::class, 'index']);
+    Route::post('/devoluciones', [DevolucionController::class, 'store']);
 
     // Módulos exclusivos de Administrador
     Route::middleware('admin')->group(function () {
@@ -98,8 +118,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/proveedores/{proveedor}', [ProveedorController::class, 'update']);
         Route::patch('/proveedores/{proveedor}/estado', [ProveedorController::class, 'toggleEstado']);
 
-        // Pagos / Arqueo
-        Route::get('/pagos', [PagoController::class, 'index']);
+        // Acciones administrativas exclusivas de Caja
+        Route::post('/cajas/{caja}/forzar-cierre', [CajaController::class, 'forzarCierre']);
+        Route::post('/cajas/{caja}/reabrir', [CajaController::class, 'reabrir']);
 
         // Usuarios
         Route::get('/usuarios', [UsuarioController::class, 'index']);

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\NumeradorFactura;
+use App\Models\Caja;
 use App\Models\DetalleVenta;
 use App\Models\Pago;
 use App\Models\ProductoVariante;
@@ -15,11 +16,13 @@ class VentaService
 {
     public function __construct(
         protected InventarioService $inventarioService,
-        protected NumeradorFactura $numeradorFactura
+        protected NumeradorFactura $numeradorFactura,
+        protected ArqueoService $arqueoService
     ) {}
 
     /**
-     * Registra una venta completa de forma atómica.
+     * Registra una venta completa de forma atómica asociada a la caja abierta del día.
+     * Soporta pagos simples, pagos mixtos (hasta 2 métodos) y apartados con abono parcial.
      *
      * @param array $datos Datos validados de la venta
      * @param int $idUsuario ID del usuario autenticado
@@ -29,6 +32,8 @@ class VentaService
     {
         return DB::transaction(function () use ($datos, $idUsuario) {
             $usuario = Usuario::findOrFail($idUsuario);
+            $caja = $this->arqueoService->validarCajaAbiertaParaOperar();
+
             $itemsConsolidados = $this->consolidarItems($datos['items']);
             $itemsValidados = $this->validarYCalcularItems($itemsConsolidados);
 
@@ -42,7 +47,17 @@ class VentaService
             $descuentoBs = $descuentoCalculado['monto_bs'];
             $totalFinal = round(max(0, $subtotalGeneral - $descuentoBs), 2, PHP_ROUND_HALF_UP);
 
-            $cobroCalculado = $this->calcularYValidarCobro($datos, $totalFinal);
+            $tipoVenta = $datos['tipo_venta'] ?? 'contado';
+
+            if ($tipoVenta === 'apartado' && empty($datos['id_cliente'])) {
+                throw ValidationException::withMessages([
+                    'id_cliente' => 'Para registrar un apartado debes seleccionar una clienta.',
+                ]);
+            }
+
+            $pagosNormalizados = $this->normalizarPagos($datos, $totalFinal, $tipoVenta);
+            $montoPagadoHoy = round((float) array_sum(array_column($pagosNormalizados, 'monto')), 2, PHP_ROUND_HALF_UP);
+            $cobroCalculado = $this->calcularYValidarCobro($datos, $pagosNormalizados, $montoPagadoHoy);
 
             $idReservado = $this->reservarIdVenta();
             $numeroFactura = $this->numeradorFactura->numeroPara($idReservado);
@@ -52,6 +67,7 @@ class VentaService
                 $numeroFactura,
                 $datos,
                 $idUsuario,
+                $caja,
                 $subtotalGeneral,
                 $descuentoCalculado['tipo'],
                 $descuentoCalculado['valor'],
@@ -59,27 +75,106 @@ class VentaService
                 $descuentoCalculado['motivo'],
                 $totalFinal,
                 $cobroCalculado['monto_recibido'],
-                $cobroCalculado['cambio_devuelto']
+                $cobroCalculado['cambio_devuelto'],
+                $montoPagadoHoy,
+                $tipoVenta
             );
 
             $this->procesarDetallesEInventario($venta, $itemsValidados, $idUsuario);
 
-            $this->registrarPago($venta, $totalFinal, $datos);
+            $tipoPago = $tipoVenta === 'apartado' ? 'abono_apartado' : 'venta';
+            foreach ($pagosNormalizados as $pagoItem) {
+                $this->registrarPago($venta, $caja, $pagoItem, $tipoPago);
+            }
 
             return $venta;
         });
     }
 
     /**
-     * Anula una venta existente y revierte el stock al inventario.
+     * Registra un abono posterior a un apartado existente, asignado a la caja abierta actual.
      *
-     * @param Venta $venta
-     * @param int $idUsuario ID del usuario que anula la venta
-     * @return void
-     *
-     * @throws ValidationException Si la venta ya está anulada
+     * @throws ValidationException
      */
-    public function anular(Venta $venta, int $idUsuario): void
+    public function registrarAbonoApartado(Venta $venta, array $datos, int $idUsuario): Pago
+    {
+        return DB::transaction(function () use ($venta, $datos, $idUsuario) {
+            $caja = $this->arqueoService->validarCajaAbiertaParaOperar();
+
+            /** @var Venta $ventaBloqueada */
+            $ventaBloqueada = Venta::where('id_venta', $venta->id_venta)->lockForUpdate()->firstOrFail();
+
+            if ($ventaBloqueada->estado === 'anulada') {
+                throw ValidationException::withMessages([
+                    'venta' => 'No se puede abonar a una venta anulada.',
+                ]);
+            }
+
+            if ($ventaBloqueada->tipo_venta !== 'apartado') {
+                throw ValidationException::withMessages([
+                    'venta' => 'Esta venta no corresponde a un apartado.',
+                ]);
+            }
+
+            $saldoPendiente = round((float) $ventaBloqueada->total - (float) $ventaBloqueada->monto_pagado, 2);
+            if ($saldoPendiente <= 0 || $ventaBloqueada->estado_apartado === 'completado') {
+                throw ValidationException::withMessages([
+                    'monto' => 'Este apartado ya se encuentra pagado en su totalidad.',
+                ]);
+            }
+
+            $monto = round((float) $datos['monto'], 2);
+            if ($monto > $saldoPendiente) {
+                throw ValidationException::withMessages([
+                    'monto' => "El abono (Bs {$monto}) supera el saldo pendiente del apartado (Bs {$saldoPendiente}).",
+                ]);
+            }
+
+            $pago = $this->registrarPago(
+                $ventaBloqueada,
+                $caja,
+                [
+                    'metodo' => $datos['metodo_pago'],
+                    'monto' => $monto,
+                    'referencia' => $datos['referencia_pago'] ?? null,
+                ],
+                'abono_apartado'
+            );
+
+            $nuevoPagado = round((float) $ventaBloqueada->monto_pagado + $monto, 2);
+            $completado = $nuevoPagado >= round((float) $ventaBloqueada->total, 2);
+
+            $ventaBloqueada->update([
+                'monto_pagado' => $nuevoPagado,
+                'estado_apartado' => $completado ? 'completado' : 'pendiente',
+            ]);
+
+            $this->arqueoService->registrarAuditoria(
+                $idUsuario,
+                'abono_apartado',
+                "Abono a apartado #{$ventaBloqueada->numero_factura} por Bs " . number_format($monto, 2, ',', '.') . " ({$datos['metodo_pago']})",
+                $caja->id_caja,
+                $ventaBloqueada->id_venta,
+                null,
+                [
+                    'id_pago' => $pago->id_pago,
+                    'monto' => $monto,
+                    'nuevo_pagado' => $nuevoPagado,
+                    'estado_apartado' => $completado ? 'completado' : 'pendiente',
+                ]
+            );
+
+            return $pago;
+        });
+    }
+
+    /**
+     * Anula una venta existente con motivo obligatorio y revierte el stock al inventario.
+     * Bloquea la anulación si la caja a la que pertenece ya fue cerrada.
+     *
+     * @throws ValidationException
+     */
+    public function anular(Venta $venta, int $idUsuario, string $motivo = 'Anulación solicitada'): void
     {
         if ($venta->estado === 'anulada') {
             throw ValidationException::withMessages([
@@ -87,10 +182,22 @@ class VentaService
             ]);
         }
 
-        DB::transaction(function () use ($venta, $idUsuario) {
-            $venta->load('detalles');
+        DB::transaction(function () use ($venta, $idUsuario, $motivo) {
+            /** @var Venta $ventaBloqueada */
+            $ventaBloqueada = Venta::with(['detalles', 'caja'])
+                ->where('id_venta', $venta->id_venta)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            foreach ($venta->detalles as $detalle) {
+            if ($ventaBloqueada->estado === 'anulada') {
+                throw ValidationException::withMessages([
+                    'venta' => 'Esta venta ya se encuentra anulada.',
+                ]);
+            }
+
+            $this->arqueoService->asegurarCajaEditable($ventaBloqueada->caja);
+
+            foreach ($ventaBloqueada->detalles as $detalle) {
                 $variante = ProductoVariante::with('producto')
                     ->where('id_variante', $detalle->id_variante)
                     ->lockForUpdate()
@@ -100,15 +207,98 @@ class VentaService
                     $variante,
                     'anulacion',
                     $detalle->cantidad,
-                    "Anulación de venta {$venta->numero_factura}",
+                    "Anulación de venta {$ventaBloqueada->numero_factura}: {$motivo}",
                     $idUsuario
                 );
             }
 
-            $venta->update(['estado' => 'anulada']);
+            $motivoLimpio = trim($motivo) !== '' ? trim($motivo) : 'Anulación solicitada';
 
-            Pago::where('id_venta', $venta->id_venta)->update(['estado' => 'reembolsado']);
+            $ventaBloqueada->update([
+                'estado' => 'anulada',
+                'motivo_anulacion' => $motivoLimpio,
+                'id_usuario_anulacion' => $idUsuario,
+                'fecha_anulacion' => now(),
+            ]);
+
+            Pago::where('id_venta', $ventaBloqueada->id_venta)->update(['estado' => 'reembolsado']);
+
+            $this->arqueoService->registrarAuditoria(
+                $idUsuario,
+                'anulacion_venta',
+                "Anulación de venta #{$ventaBloqueada->numero_factura}. Motivo: {$motivoLimpio}",
+                $ventaBloqueada->id_caja,
+                $ventaBloqueada->id_venta,
+                ['estado' => 'completada', 'total' => (float) $ventaBloqueada->total],
+                ['estado' => 'anulada', 'motivo_anulacion' => $motivoLimpio]
+            );
         });
+    }
+
+    /**
+     * Normaliza pagos simples y mixtos y valida los montos según contado o apartado.
+     *
+     * @return array<int, array{metodo: string, monto: float, referencia: ?string}>
+     *
+     * @throws ValidationException
+     */
+    private function normalizarPagos(array $datos, float $totalFinal, string $tipoVenta): array
+    {
+        $pagos = [];
+
+        if (!empty($datos['pagos']) && is_array($datos['pagos'])) {
+            foreach ($datos['pagos'] as $p) {
+                $monto = round((float) ($p['monto'] ?? 0), 2);
+                if ($monto <= 0) {
+                    continue;
+                }
+                $pagos[] = [
+                    'metodo' => $p['metodo'],
+                    'monto' => $monto,
+                    'referencia' => isset($p['referencia']) && trim((string) $p['referencia']) !== ''
+                        ? trim((string) $p['referencia'])
+                        : null,
+                ];
+            }
+        } elseif (!empty($datos['metodo_pago'])) {
+            $monto = $tipoVenta === 'apartado'
+                ? round((float) ($datos['abono_inicial'] ?? 0), 2)
+                : $totalFinal;
+
+            if ($monto > 0) {
+                $pagos[] = [
+                    'metodo' => $datos['metodo_pago'],
+                    'monto' => $monto,
+                    'referencia' => isset($datos['referencia_pago']) && trim((string) $datos['referencia_pago']) !== ''
+                        ? trim((string) $datos['referencia_pago'])
+                        : null,
+                ];
+            }
+        }
+
+        $sumaPagos = round(array_sum(array_column($pagos, 'monto')), 2);
+
+        if ($tipoVenta === 'contado') {
+            if (empty($pagos)) {
+                throw ValidationException::withMessages([
+                    'pagos' => 'Debe registrar el pago de la venta.',
+                ]);
+            }
+
+            if (abs($sumaPagos - $totalFinal) >= 0.01) {
+                throw ValidationException::withMessages([
+                    'pagos' => "La suma de los pagos (Bs {$sumaPagos}) debe coincidir con el total de la venta (Bs {$totalFinal}).",
+                ]);
+            }
+        } elseif ($tipoVenta === 'apartado') {
+            if ($sumaPagos > $totalFinal) {
+                throw ValidationException::withMessages([
+                    'pagos' => "El abono inicial (Bs {$sumaPagos}) no puede superar el total de la venta (Bs {$totalFinal}).",
+                ]);
+            }
+        }
+
+        return $pagos;
     }
 
     /**
@@ -173,14 +363,6 @@ class VentaService
         return $itemsValidados;
     }
 
-    /**
-     * Valida que la variante y su producto padre se encuentren activos.
-     *
-     * @param ProductoVariante $variante
-     * @return void
-     *
-     * @throws ValidationException
-     */
     private function validarEstadoVarianteYProducto(ProductoVariante $variante): void
     {
         if (!$variante->estado) {
@@ -197,15 +379,6 @@ class VentaService
         }
     }
 
-    /**
-     * Valida que la variante cuente con stock suficiente para la cantidad solicitada.
-     *
-     * @param ProductoVariante $variante
-     * @param int $cantidad
-     * @return void
-     *
-     * @throws ValidationException
-     */
     private function validarStock(ProductoVariante $variante, int $cantidad): void
     {
         if ($variante->stock_actual < $cantidad) {
@@ -270,22 +443,31 @@ class VentaService
     }
 
     /**
-     * Calcula y valida el monto recibido y el cambio a devolver según método de pago.
+     * Calcula y valida el monto recibido y el cambio a devolver según los pagos registrados.
      *
+     * @param array<int, array{metodo: string, monto: float, referencia: ?string}> $pagosNormalizados
      * @return array{monto_recibido: float, cambio_devuelto: float}
      * @throws ValidationException
      */
-    private function calcularYValidarCobro(array $datos, float $total): array
+    private function calcularYValidarCobro(array $datos, array $pagosNormalizados, float $montoPagadoHoy): array
     {
-        if (($datos['metodo_pago'] ?? '') === 'efectivo') {
-            if (!isset($datos['monto_recibido']) || $datos['monto_recibido'] === null || $datos['monto_recibido'] === '') {
-                throw ValidationException::withMessages([
-                    'monto_recibido' => 'Debe ingresar el monto recibido en efectivo.',
-                ]);
-            }
+        $montoEfectivo = round((float) array_sum(array_map(
+            fn (array $p) => $p['metodo'] === 'efectivo' ? $p['monto'] : 0.0,
+            $pagosNormalizados
+        )), 2, PHP_ROUND_HALF_UP);
 
+        $esPagoSimpleEfectivo = empty($datos['pagos']) && ($datos['metodo_pago'] ?? '') === 'efectivo';
+        $tieneRecibido = isset($datos['monto_recibido']) && $datos['monto_recibido'] !== null && $datos['monto_recibido'] !== '';
+
+        if ($montoEfectivo > 0 && $esPagoSimpleEfectivo && !$tieneRecibido) {
+            throw ValidationException::withMessages([
+                'monto_recibido' => 'Debe ingresar el monto recibido en efectivo.',
+            ]);
+        }
+
+        if ($montoEfectivo > 0 && $tieneRecibido) {
             $recibido = round((float) $datos['monto_recibido'], 2, PHP_ROUND_HALF_UP);
-            if ($recibido < $total) {
+            if ($recibido < $montoEfectivo) {
                 throw ValidationException::withMessages([
                     'monto_recibido' => 'El monto recibido en efectivo es menor al total a cobrar.',
                 ]);
@@ -293,21 +475,16 @@ class VentaService
 
             return [
                 'monto_recibido' => $recibido,
-                'cambio_devuelto' => round(max(0, $recibido - $total), 2, PHP_ROUND_HALF_UP),
+                'cambio_devuelto' => round(max(0, $recibido - $montoEfectivo), 2, PHP_ROUND_HALF_UP),
             ];
         }
 
         return [
-            'monto_recibido' => $total,
+            'monto_recibido' => $montoPagadoHoy,
             'cambio_devuelto' => 0.00,
         ];
     }
 
-    /**
-     * Reserva el siguiente ID de la secuencia PostgreSQL para la tabla ventas.
-     *
-     * @return int
-     */
     private function reservarIdVenta(): int
     {
         $resultado = DB::selectOne("select nextval(pg_get_serial_sequence('ventas','id_venta')) as id");
@@ -315,14 +492,12 @@ class VentaService
         return (int) $resultado->id;
     }
 
-    /**
-     * Crea el registro principal de la venta asignando explícitamente el id_venta reservado.
-     */
     private function crearVenta(
         int $idVenta,
         string $numeroFactura,
         array $datos,
         int $idUsuario,
+        Caja $caja,
         float $subtotal,
         string $descuentoTipo,
         float $descuentoValor,
@@ -330,13 +505,21 @@ class VentaService
         ?string $motivoDescuento,
         float $total,
         float $montoRecibido,
-        float $cambioDevuelto
+        float $cambioDevuelto,
+        float $montoPagado,
+        string $tipoVenta
     ): Venta {
+        $estadoApartado = null;
+        if ($tipoVenta === 'apartado') {
+            $estadoApartado = $montoPagado >= $total ? 'completado' : 'pendiente';
+        }
+
         return Venta::forceCreate([
             'id_venta' => $idVenta,
             'numero_factura' => $numeroFactura,
             'id_cliente' => $datos['id_cliente'] ?? null,
             'id_usuario' => $idUsuario,
+            'id_caja' => $caja->id_caja,
             'fecha_venta' => now(),
             'subtotal' => $subtotal,
             'descuento_tipo' => $descuentoTipo,
@@ -346,13 +529,13 @@ class VentaService
             'total' => $total,
             'monto_recibido' => $montoRecibido,
             'cambio_devuelto' => $cambioDevuelto,
+            'monto_pagado' => $montoPagado,
             'estado' => 'completada',
+            'tipo_venta' => $tipoVenta,
+            'estado_apartado' => $estadoApartado,
         ]);
     }
 
-    /**
-     * Registra los detalles de la venta y descuenta el stock mediante InventarioService.
-     */
     private function procesarDetallesEInventario(Venta $venta, array $itemsValidados, int $idUsuario): void
     {
         foreach ($itemsValidados as $item) {
@@ -377,21 +560,23 @@ class VentaService
         }
     }
 
-    /**
-     * Registra el pago asociado a la venta.
-     */
-    private function registrarPago(Venta $venta, float $monto, array $datos): Pago
+    private function registrarPago(Venta $venta, Caja $caja, array $pagoItem, string $tipoPago): Pago
     {
-        $ref = isset($datos['referencia_pago']) && is_scalar($datos['referencia_pago'])
-            ? trim((string) $datos['referencia_pago'])
-            : '';
+        $metodo = $pagoItem['metodo'];
+        $refRaw = $pagoItem['referencia'] ?? null;
+        $referencia = is_scalar($refRaw) ? trim((string) $refRaw) : '';
+        $referencia = $referencia !== '' ? mb_substr($referencia, 0, 100) : null;
+        $verificado = !in_array($metodo, ['qr', 'transferencia'], true) || $referencia !== null;
 
         return Pago::create([
             'id_venta' => $venta->id_venta,
-            'monto' => $monto,
-            'metodo' => $datos['metodo_pago'],
-            'referencia' => $ref !== '' ? mb_substr($ref, 0, 100) : null,
+            'id_caja' => $caja->id_caja,
+            'monto' => $pagoItem['monto'],
+            'metodo' => $metodo,
+            'referencia' => $referencia,
+            'verificado' => $verificado,
             'estado' => 'completado',
+            'tipo_pago' => $tipoPago,
             'fecha_pago' => now(),
         ]);
     }

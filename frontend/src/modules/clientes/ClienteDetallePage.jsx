@@ -3,12 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Edit3,
-  MapPin,
   MessageCircle,
   Receipt,
   ShoppingBag,
-  Star,
-  Trash2,
 } from 'lucide-react';
 import api from '../../api/client';
 import { extractApiError, formatDate, formatMoney } from '../../utils/formatters';
@@ -50,26 +47,6 @@ export default function ClienteDetallePage() {
   useEffect(() => {
     cargar();
   }, [cargar]);
-
-  const marcarPrincipal = async (idDir) => {
-    try {
-      const res = await api.patch(`/clientes/${id}/direcciones/${idDir}/principal`);
-      toast.exito(res.data.message);
-      cargar();
-    } catch (err) {
-      toast.error(extractApiError(err));
-    }
-  };
-
-  const eliminarDireccion = async (idDir) => {
-    try {
-      const res = await api.delete(`/clientes/${id}/direcciones/${idDir}`);
-      toast.exito(res.data.message);
-      cargar();
-    } catch (err) {
-      toast.error(extractApiError(err));
-    }
-  };
 
   if (cargando || !cliente) {
     return <div className="card-boutique p-10 text-center text-muted">Cargando ficha...</div>;
@@ -148,77 +125,6 @@ export default function ClienteDetallePage() {
             </p>
           </div>
         </div>
-      </div>
-
-      {/* Direcciones */}
-      <div className="card-boutique p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-lg font-bold text-wine flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-primary" /> Direcciones de Entrega
-          </h2>
-          <button type="button" onClick={() => setEditarAbierto(true)} className="text-xs font-bold text-primary hover:underline">
-            Gestionar direcciones
-          </button>
-        </div>
-
-        {(cliente.direcciones || []).length === 0 ? (
-          <p className="text-sm text-muted">{cliente.direccion_completa}</p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {cliente.direcciones.map((dir) => (
-              <div
-                key={dir.id_direccion}
-                className={`rounded-xl border p-4 flex items-start justify-between gap-3 ${
-                  dir.es_principal ? 'border-primary bg-peach-light/30' : 'border-line bg-appBg/40'
-                }`}
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-wine">{dir.alias}</span>
-                    {dir.es_principal && <Badge variante="primary">Principal</Badge>}
-                  </div>
-                  <p className="text-xs text-wine">
-                    {[dir.calle, dir.zona ? `Zona ${dir.zona}` : null, dir.ciudad]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </p>
-                  {dir.referencia && <p className="text-xs text-muted">Ref: {dir.referencia}</p>}
-                  {dir.latitud && dir.longitud && (
-                    <a
-                      href={`https://www.google.com/maps?q=${dir.latitud},${dir.longitud}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-block text-[11px] font-bold text-primary hover:underline"
-                    >
-                      Ver en Google Maps →
-                    </a>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {!dir.es_principal && (
-                    <button
-                      type="button"
-                      onClick={() => marcarPrincipal(dir.id_direccion)}
-                      title="Marcar como principal"
-                      className="p-1.5 rounded-lg border border-line bg-white text-warning hover:bg-warning-bg"
-                    >
-                      <Star className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => eliminarDireccion(dir.id_direccion)}
-                    title="Eliminar dirección"
-                    className="p-1.5 rounded-lg border border-line bg-white text-danger hover:bg-danger-bg"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Historial de compras de la clienta */}
