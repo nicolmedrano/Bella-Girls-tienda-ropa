@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   Banknote,
   CheckCircle2,
@@ -9,6 +10,7 @@ import {
   Lock,
   LockOpen,
   QrCode,
+  RefreshCw,
   ShieldAlert,
   TrendingUp,
   Wallet,
@@ -44,6 +46,7 @@ export default function PagosArqueoPage() {
 
   const [tab, setTab] = useState('jornada');
   const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
   const [caja, setCaja] = useState(null);
   const [otraCajaAbierta, setOtraCajaAbierta] = useState(null);
   const [cajaDiaAnterior, setCajaDiaAnterior] = useState(false);
@@ -71,6 +74,7 @@ export default function PagosArqueoPage() {
 
   const cargar = useCallback(async () => {
     setCargando(true);
+    setErrorCarga('');
     try {
       const res = await api.get('/cajas/actual', {
         params: {
@@ -87,11 +91,13 @@ export default function PagosArqueoPage() {
       setDevoluciones(res.data.devoluciones || []);
       setApartados(res.data.apartados_pendientes || []);
     } catch (err) {
-      toast.error(extractApiError(err, 'No se pudo cargar el arqueo diario de caja.'));
+      const msg = extractApiError(err, 'No se pudo cargar el arqueo diario de caja.');
+      setErrorCarga(msg);
+      toast.error(msg);
     } finally {
       setCargando(false);
     }
-  }, [metodoFiltro, estadoFiltro, toast]);
+  }, [metodoFiltro, estadoFiltro]);
 
   useEffect(() => {
     cargar();
@@ -233,6 +239,26 @@ export default function PagosArqueoPage() {
           )}
         </div>
       </div>
+
+      {/* Aviso único de error al cargar la jornada */}
+      {errorCarga && !cargando && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-danger/30 bg-danger-bg px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 text-danger">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <p className="text-sm font-semibold">{errorCarga}</p>
+          </div>
+          <button
+            type="button"
+            onClick={cargar}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-danger/30 px-4 py-1.5 text-xs font-bold text-danger hover:bg-danger hover:text-white transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Reintentar
+          </button>
+        </div>
+      )}
 
       {/* Aviso de caja de día anterior sin cerrar */}
       {cajaDiaAnterior && (
@@ -455,6 +481,19 @@ export default function PagosArqueoPage() {
                     <tr>
                       <td colSpan={8} className="px-4 py-10 text-center text-muted">
                         Cargando jornada...
+                      </td>
+                    </tr>
+                  ) : errorCarga ? (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-10 text-center">
+                        <p className="text-sm font-semibold text-danger mb-3">{errorCarga}</p>
+                        <button
+                          type="button"
+                          onClick={cargar}
+                          className="btn-outline-boutique inline-flex items-center gap-1.5"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" /> Reintentar
+                        </button>
                       </td>
                     </tr>
                   ) : pagos.length === 0 ? (
