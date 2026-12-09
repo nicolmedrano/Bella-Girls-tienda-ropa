@@ -17,6 +17,7 @@ import PosPage from './modules/ventas/PosPage';
 import VentasHistorialPage from './modules/ventas/VentasHistorialPage';
 import ComprasPage from './modules/compras/ComprasPage';
 import CompraFormPage from './modules/compras/CompraFormPage';
+import InventarioPage from './modules/inventario/InventarioPage';
 import ProveedoresPage from './modules/proveedores/ProveedoresPage';
 import PagosArqueoPage from './modules/pagos/PagosArqueoPage';
 import UsuariosPage from './modules/usuarios/UsuariosPage';
@@ -94,6 +95,9 @@ export default function App() {
               <Route path="productos/nuevo" element={<ProductoFormPage />} />
               <Route path="productos/:id" element={<ProductoDetallePage />} />
               <Route path="productos/:id/editar" element={<ProductoFormPage />} />
+
+              {/* Inventario (consulta general de stock) */}
+              <Route path="inventario" element={<InventarioPage />} />
 
               {/* Arqueo Diario de Caja (Vendedor ve su caja, Admin ve todas) */}
               <Route path="pagos" element={<PagosArqueoPage />} />

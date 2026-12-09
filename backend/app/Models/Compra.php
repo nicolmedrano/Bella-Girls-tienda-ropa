@@ -11,10 +11,15 @@ class Compra extends Model
 
     protected $fillable = [
         'numero_comprobante',
+        'numero_factura_proveedor',
         'id_proveedor',
         'id_usuario',
         'fecha_compra',
         'total',
+        'metodo_pago',
+        'estado_pago',
+        'fecha_vencimiento',
+        'id_movimiento_caja',
         'estado',
         'observaciones',
     ];
@@ -22,6 +27,7 @@ class Compra extends Model
     protected $casts = [
         'total' => 'decimal:2',
         'fecha_compra' => 'datetime',
+        'fecha_vencimiento' => 'date:Y-m-d',
     ];
 
     /**
@@ -46,5 +52,13 @@ class Compra extends Model
     public function detalles()
     {
         return $this->hasMany(DetalleCompra::class, 'id_compra', 'id_compra');
+    }
+
+    /**
+     * Egreso en arqueo de caja vinculado cuando la compra se pagó en efectivo con caja abierta
+     */
+    public function movimientoCaja()
+    {
+        return $this->belongsTo(MovimientoCaja::class, 'id_movimiento_caja', 'id_movimiento_caja');
     }
 }

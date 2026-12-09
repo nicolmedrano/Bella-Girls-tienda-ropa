@@ -18,9 +18,12 @@ class ProveedorController extends Controller
             $buscar = trim((string) $request->get('buscar'));
             $query->where(function ($q) use ($buscar) {
                 $q->where('nombre_empresa', 'ilike', "%{$buscar}%")
+                  ->orWhere('que_provee', 'ilike', "%{$buscar}%")
                   ->orWhere('contacto', 'ilike', "%{$buscar}%")
                   ->orWhere('telefono', 'ilike', "%{$buscar}%")
-                  ->orWhere('email', 'ilike', "%{$buscar}%");
+                  ->orWhere('email', 'ilike', "%{$buscar}%")
+                  ->orWhere('ciudad', 'ilike', "%{$buscar}%")
+                  ->orWhere('pais', 'ilike', "%{$buscar}%");
             });
         }
 
@@ -34,7 +37,7 @@ class ProveedorController extends Controller
 
     public function store(StoreProveedorRequest $request): JsonResponse
     {
-        $proveedor = Proveedor::create($request->validated());
+        $proveedor = Proveedor::create($request->validated())->fresh();
 
         return response()->json([
             'success' => true,

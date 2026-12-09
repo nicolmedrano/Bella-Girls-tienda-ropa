@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DevolucionController;
+use App\Http\Controllers\Api\InventarioController;
 use App\Http\Controllers\Api\MovimientoCajaController;
 use App\Http\Controllers\Api\NotificacionController;
 use App\Http\Controllers\Api\PagoController;
@@ -61,12 +62,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/clientes/{cliente}/direcciones/{direccion}', [ClienteController::class, 'destroyDireccion']);
     Route::patch('/clientes/{cliente}/direcciones/{direccion}/principal', [ClienteController::class, 'setPrincipalDireccion']);
 
-    // Productos
+    // Productos e Inventario (consulta)
     Route::get('/productos', [ProductoController::class, 'index']);
     Route::get('/productos/siguiente-codigo', [ProductoController::class, 'siguienteCodigo']);
     Route::post('/productos', [ProductoController::class, 'store']);
     Route::get('/productos/{producto}', [ProductoController::class, 'show']);
     Route::put('/productos/{producto}', [ProductoController::class, 'update']);
+    Route::get('/inventario', [InventarioController::class, 'index']);
 
     // Ventas y POS
     Route::get('/ventas', [VentaController::class, 'index']);
@@ -94,8 +96,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Módulos exclusivos de Administrador
     Route::middleware('admin')->group(function () {
-        // Productos (solo Administrador puede eliminar/dar de baja)
+        // Productos (solo Administrador puede eliminar/dar de baja) y stock mínimo en Inventario
         Route::delete('/productos/{producto}', [ProductoController::class, 'destroy']);
+        Route::patch('/inventario/{producto}/stock-minimo', [InventarioController::class, 'actualizarStockMinimo']);
 
         // Categorías
         Route::get('/categorias', [CategoriaController::class, 'index']);
@@ -109,6 +112,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/compras/datos', [CompraController::class, 'datos']);
         Route::post('/compras', [CompraController::class, 'store']);
         Route::get('/compras/{compra}', [CompraController::class, 'show']);
+        Route::patch('/compras/{compra}/pago', [CompraController::class, 'registrarPago']);
         Route::patch('/compras/{compra}/anular', [CompraController::class, 'anular']);
 
         // Proveedores

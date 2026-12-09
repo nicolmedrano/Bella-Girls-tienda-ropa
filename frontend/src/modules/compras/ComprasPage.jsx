@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ban, Boxes, Eye, Plus, Search, X } from 'lucide-react';
+import { Ban, Boxes, CheckCircle2, Eye, Plus, Search, X } from 'lucide-react';
 import api from '../../api/client';
-import { extractApiError, formatDate, formatMoney } from '../../utils/formatters';
+import { calcularMargenProducto, extractApiError, formatDate, formatMoney, formatNumber } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Pagination from '../../components/ui/Pagination';
 import Badge from '../../components/ui/Badge';
@@ -11,11 +11,19 @@ import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ColorSwatch from '../../components/ui/ColorSwatch';
 
+const ETIQUETAS_METODO = {
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia / Banco',
+  qr: 'QR',
+  tarjeta: 'Tarjeta',
+};
+
 export default function ComprasPage() {
   const toast = useToast();
 
   const [buscar, setBuscar] = useState('');
   const [estado, setEstado] = useState('');
+  const [estadoPagoFiltro, setEstadoPagoFiltro] = useState('');
   const [page, setPage] = useState(1);
 
   const [compras, setCompras] = useState([]);
@@ -26,6 +34,10 @@ export default function ComprasPage() {
   const [compraAnular, setCompraAnular] = useState(null);
   const [anulando, setAnulando] = useState(false);
 
+  const [compraPagar, setCompraPagar] = useState(null);
+  const [metodoPagoModal, setMetodoPagoModal] = useState('efectivo');
+  const [pagando, setPagando] = useState(false);
+
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
@@ -33,6 +45,7 @@ export default function ComprasPage() {
         params: {
           buscar: buscar.trim() || undefined,
           estado: estado || undefined,
+          estado_pago: estadoPagoFiltro || undefined,
           page,
         },
       });
@@ -43,7 +56,7 @@ export default function ComprasPage() {
     } finally {
       setCargando(false);
     }
-  }, [buscar, estado, page, toast]);
+  }, [buscar, estado, estadoPagoFiltro, page, toast]);
 
   useEffect(() => {
     cargar();
@@ -61,6 +74,25 @@ export default function ComprasPage() {
       toast.error(extractApiError(err));
     } finally {
       setAnulando(false);
+    }
+  };
+
+  const confirmarPago = async (e) => {
+    e.preventDefault();
+    if (!compraPagar) return;
+    setPagando(true);
+    try {
+      const res = await api.patch(`/compras/${compraPagar.id_compra}/pago`, {
+        metodo_pago: metodoPagoModal,
+        estado_pago: 'pagada',
+      });
+      toast.exito(res.data.message);
+      setCompraPagar(null);
+      cargar();
+    } catch (err) {
+      toast.error(extractApiError(err, 'No se pudo registrar el pago de la compra.'));
+    } finally {
+      setPagando(false);
     }
   };
 
@@ -87,7 +119,7 @@ export default function ComprasPage() {
               setBuscar(e.target.value);
               setPage(1);
             }}
-            placeholder="Buscar por N° comprobante o proveedor..."
+            placeholder="Buscar por N° compra, factura del proveedor o proveedor..."
             className="input-boutique pl-10"
           />
         </div>
@@ -103,12 +135,25 @@ export default function ComprasPage() {
           <option value="completada">Completadas</option>
           <option value="anulada">Anuladas</option>
         </select>
-        {(buscar || estado) && (
+        <select
+          value={estadoPagoFiltro}
+          onChange={(e) => {
+            setEstadoPagoFiltro(e.target.value);
+            setPage(1);
+          }}
+          className="input-boutique sm:w-44"
+        >
+          <option value="">Todos los pagos</option>
+          <option value="pagada">Pagadas</option>
+          <option value="pendiente">Pendientes</option>
+        </select>
+        {(buscar || estado || estadoPagoFiltro) && (
           <button
             type="button"
             onClick={() => {
               setBuscar('');
               setEstado('');
+              setEstadoPagoFiltro('');
               setPage(1);
             }}
             className="inline-flex items-center justify-center gap-1 rounded-xl border border-line px-3.5 py-2.5 text-xs font-bold text-wine hover:bg-peach-light"
@@ -127,9 +172,9 @@ export default function ComprasPage() {
                 <th className="px-4 py-3.5">Comprobante</th>
                 <th className="px-4 py-3.5">Fecha</th>
                 <th className="px-4 py-3.5">Proveedor</th>
-                <th className="px-4 py-3.5">Registrado por</th>
                 <th className="px-4 py-3.5 text-center">Ítems</th>
                 <th className="px-4 py-3.5 text-right">Total</th>
+                <th className="px-4 py-3.5">Pago</th>
                 <th className="px-4 py-3.5 text-center">Estado</th>
                 <th className="px-4 py-3.5 text-right">Acciones</th>
               </tr>
@@ -150,25 +195,49 @@ export default function ComprasPage() {
               ) : (
                 compras.map((c) => {
                   const unidades = (c.detalles || []).reduce((acc, d) => acc + Number(d.cantidad || 0), 0);
+                  const esPendiente = c.estado_pago === 'pendiente';
                   return (
                     <tr key={c.id_compra} className="hover:bg-peach-light/30 transition">
                       <td className="px-4 py-3.5 font-mono font-bold text-wine">
-                        #{c.numero_comprobante}
+                        <span>{c.numero_comprobante}</span>
+                        {c.numero_factura_proveedor && (
+                          <span className="block text-[11px] font-sans font-normal text-muted mt-0.5">
+                            Fact. prov.: {c.numero_factura_proveedor}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 text-xs text-muted">
-                        {formatDate(c.fecha_compra, true)}
+                        <p>{formatDate(c.fecha_compra, true)}</p>
+                        {c.usuario && (
+                          <p className="text-[11px]">
+                            {c.usuario.nombre} {c.usuario.apellido}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 font-semibold text-wine">
                         {c.proveedor?.nombre_empresa || '-'}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-muted">
-                        {c.usuario ? `${c.usuario.nombre} ${c.usuario.apellido}` : '-'}
                       </td>
                       <td className="px-4 py-3.5 text-center font-semibold text-wine">
                         {unidades} u.
                       </td>
                       <td className="px-4 py-3.5 text-right font-extrabold text-primary">
                         {formatMoney(c.total)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-col items-start gap-0.5">
+                          <Badge variante={esPendiente ? 'warning' : 'success'}>
+                            {esPendiente ? 'Pendiente' : 'Pagada'}
+                          </Badge>
+                          <span className="text-[11px] text-muted">
+                            {ETIQUETAS_METODO[c.metodo_pago] || c.metodo_pago || 'Efectivo'}
+                            {c.id_movimiento_caja ? ' · En caja' : ''}
+                          </span>
+                          {c.fecha_vencimiento && (
+                            <span className={`text-[11px] ${esPendiente ? 'text-danger font-semibold' : 'text-muted'}`}>
+                              Vence: {formatDate(c.fecha_vencimiento)}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         <Badge variante={c.estado === 'anulada' ? 'danger' : 'success'}>
@@ -185,6 +254,19 @@ export default function ComprasPage() {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+                          {c.estado === 'completada' && esPendiente && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCompraPagar(c);
+                                setMetodoPagoModal(c.metodo_pago || 'efectivo');
+                              }}
+                              title="Marcar compra como pagada"
+                              className="p-2 rounded-lg border border-line text-success hover:bg-success-bg"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                            </button>
+                          )}
                           {c.estado === 'completada' && (
                             <button
                               type="button"
@@ -212,13 +294,21 @@ export default function ComprasPage() {
       <Modal
         abierto={Boolean(compraDetalle)}
         onClose={() => setCompraDetalle(null)}
-        titulo={`Compra #${compraDetalle?.numero_comprobante}`}
-        subtitulo={`Proveedor: ${compraDetalle?.proveedor?.nombre_empresa || '-'}`}
+        titulo={`Compra ${compraDetalle?.numero_comprobante || ''}`}
+        subtitulo={
+          compraDetalle
+            ? `Proveedor: ${compraDetalle.proveedor?.nombre_empresa || '-'}${
+                compraDetalle.numero_factura_proveedor
+                  ? ` · Fact. proveedor: ${compraDetalle.numero_factura_proveedor}`
+                  : ''
+              }`
+            : ''
+        }
         size="lg"
       >
         {compraDetalle && (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="rounded-xl bg-appBg p-3 border border-line">
                 <p className="font-bold text-muted uppercase">Fecha</p>
                 <p className="font-bold text-wine mt-0.5">{formatDate(compraDetalle.fecha_compra, true)}</p>
@@ -230,6 +320,27 @@ export default function ComprasPage() {
                     {compraDetalle.estado === 'anulada' ? 'Anulada' : 'Completada'}
                   </Badge>
                 </div>
+              </div>
+              <div className="rounded-xl bg-appBg p-3 border border-line">
+                <p className="font-bold text-muted uppercase">Pago al Proveedor</p>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <Badge variante={compraDetalle.estado_pago === 'pendiente' ? 'warning' : 'success'}>
+                    {compraDetalle.estado_pago === 'pendiente' ? 'Pendiente' : 'Pagada'}
+                  </Badge>
+                  <span className="font-semibold text-wine">
+                    {ETIQUETAS_METODO[compraDetalle.metodo_pago] || compraDetalle.metodo_pago}
+                  </span>
+                </div>
+                {compraDetalle.fecha_vencimiento && (
+                  <p className="text-[11px] text-muted mt-1">
+                    Vence: {formatDate(compraDetalle.fecha_vencimiento)}
+                  </p>
+                )}
+                {compraDetalle.id_movimiento_caja && (
+                  <p className="text-[11px] text-primary font-semibold mt-0.5">
+                    Egreso vinculado en Arqueo
+                  </p>
+                )}
               </div>
               <div className="rounded-xl bg-appBg p-3 border border-line">
                 <p className="font-bold text-muted uppercase">Total Compra</p>
@@ -250,37 +361,100 @@ export default function ComprasPage() {
                 <thead className="thead-pink text-xs font-bold uppercase border-b border-line">
                   <tr>
                     <th className="px-3.5 py-2.5">Prenda / Variante</th>
-                    <th className="px-3.5 py-2.5 text-center">Cantidad</th>
-                    <th className="px-3.5 py-2.5 text-right">Costo U.</th>
+                    <th className="px-3.5 py-2.5 text-center">Cant.</th>
+                    <th className="px-3.5 py-2.5 text-right">Costo Compra</th>
+                    <th className="px-3.5 py-2.5 text-right">Precio Venta</th>
+                    <th className="px-3.5 py-2.5 text-center">Margen</th>
                     <th className="px-3.5 py-2.5 text-right">Subtotal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {(compraDetalle.detalles || []).map((d) => (
-                    <tr key={d.id_detalle_compra}>
-                      <td className="px-3.5 py-2.5">
-                        <p className="font-bold text-wine">{d.variante?.producto?.nombre}</p>
-                        <p className="text-xs text-muted inline-flex items-center gap-1.5 mt-0.5">
-                          <ColorSwatch hex={d.variante?.hex} nombre={d.variante?.color} size="xs" />
-                          <span>
-                            {d.variante?.talla} · {d.variante?.color}
-                          </span>
-                        </p>
-                      </td>
-                      <td className="px-3.5 py-2.5 text-center font-semibold">{d.cantidad}</td>
-                      <td className="px-3.5 py-2.5 text-right text-muted">
-                        {formatMoney(d.costo_unitario)}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right font-bold text-primary">
-                        {formatMoney(d.subtotal)}
-                      </td>
-                    </tr>
-                  ))}
+                  {(compraDetalle.detalles || []).map((d) => {
+                    const { venta, margen } = calcularMargenProducto(
+                      d.costo_unitario,
+                      d.variante?.producto?.precio_venta
+                    );
+                    const varianteMargen =
+                      margen === null ? 'neutral' : margen >= 30 ? 'success' : margen > 0 ? 'warning' : 'danger';
+
+                    return (
+                      <tr key={d.id_detalle_compra}>
+                        <td className="px-3.5 py-2.5">
+                          <p className="font-bold text-wine">{d.variante?.producto?.nombre}</p>
+                          <p className="text-xs text-muted inline-flex items-center gap-1.5 mt-0.5">
+                            <ColorSwatch hex={d.variante?.hex} nombre={d.variante?.color} size="xs" />
+                            <span>
+                              Talla {d.variante?.talla} · {d.variante?.color}
+                              {d.variante?.codigo_sku ? ` (${d.variante.codigo_sku})` : ''}
+                            </span>
+                          </p>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center font-semibold">{d.cantidad}</td>
+                        <td className="px-3.5 py-2.5 text-right text-muted">
+                          {formatMoney(d.costo_unitario)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right font-semibold text-wine">
+                          {venta > 0 ? formatMoney(venta) : '-'}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center">
+                          <Badge variante={varianteMargen}>
+                            {margen !== null ? `${formatNumber(margen, 1)}%` : 'N/D'}
+                          </Badge>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right font-bold text-primary">
+                          {formatMoney(d.subtotal)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Modal registrar pago a proveedor */}
+      <Modal
+        abierto={Boolean(compraPagar)}
+        onClose={() => !pagando && setCompraPagar(null)}
+        titulo={`Registrar pago · ${compraPagar?.numero_comprobante || ''}`}
+        subtitulo={`Total a pagar: ${formatMoney(compraPagar?.total || 0)}`}
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={pagando}
+              onClick={() => setCompraPagar(null)}
+              className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-wine hover:bg-peach-light"
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="form-pagar-compra" disabled={pagando} className="btn-boutique">
+              {pagando ? 'Registrando...' : 'Confirmar Pago'}
+            </button>
+          </>
+        }
+      >
+        <form id="form-pagar-compra" onSubmit={confirmarPago} className="space-y-4">
+          <div>
+            <label className="label-boutique">Método de Pago</label>
+            <select
+              value={metodoPagoModal}
+              onChange={(e) => setMetodoPagoModal(e.target.value)}
+              className="input-boutique"
+            >
+              <option value="efectivo">Efectivo</option>
+              <option value="transferencia">Transferencia / Banco</option>
+              <option value="qr">QR</option>
+              <option value="tarjeta">Tarjeta</option>
+            </select>
+          </div>
+          <p className="text-xs text-muted">
+            Si el pago es en efectivo y hay una caja abierta en la jornada actual, se registrará automáticamente un egreso en el Arqueo de Caja.
+          </p>
+        </form>
       </Modal>
 
       {/* Confirmar anulación */}
@@ -289,8 +463,12 @@ export default function ComprasPage() {
         onClose={() => setCompraAnular(null)}
         onConfirm={confirmarAnular}
         cargando={anulando}
-        titulo={`Anular Compra #${compraAnular?.numero_comprobante}`}
-        mensaje="Al anular esta compra se descontarán del stock actual las unidades ingresadas (siempre que exista stock disponible suficiente). ¿Continuar?"
+        titulo={`Anular Compra ${compraAnular?.numero_comprobante || ''}`}
+        mensaje={
+          compraAnular?.id_movimiento_caja
+            ? 'Al anular esta compra se descontarán del stock las unidades ingresadas y se revertirá el egreso vinculado en el Arqueo de Caja. ¿Continuar?'
+            : 'Al anular esta compra se descontarán del stock actual las unidades ingresadas (siempre que exista stock disponible suficiente). ¿Continuar?'
+        }
         textoConfirmar="Sí, anular compra"
       />
     </div>

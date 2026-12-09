@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Box,
+  Boxes,
   CreditCard,
   FolderTree,
   LayoutDashboard,
@@ -142,6 +143,11 @@ export default function MainLayout() {
             {!colapsadoDesktop && <span>Productos</span>}
           </NavLink>
 
+          <NavLink to="/inventario" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
+            <Boxes size={20} className="shrink-0" />
+            {!colapsadoDesktop && <span>Inventario</span>}
+          </NavLink>
+
           <NavLink to="/pagos" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
             <CreditCard size={20} className="shrink-0" />
             {!colapsadoDesktop && <span>Arqueo Diario</span>}
@@ -162,7 +168,7 @@ export default function MainLayout() {
 
               <NavLink to="/compras" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
                 <ShoppingCart size={20} className="shrink-0" />
-                {!colapsadoDesktop && <span>Inventario y Compras</span>}
+                {!colapsadoDesktop && <span>Compras</span>}
               </NavLink>
 
               <NavLink to="/proveedores" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>

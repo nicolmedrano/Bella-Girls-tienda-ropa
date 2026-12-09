@@ -11,10 +11,13 @@ class Proveedor extends Model
 
     protected $fillable = [
         'nombre_empresa',
+        'que_provee',
         'contacto',
         'telefono',
         'email',
         'direccion',
+        'ciudad',
+        'pais',
         'estado',
     ];
 

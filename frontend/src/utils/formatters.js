@@ -109,3 +109,14 @@ export function extractApiError(err, fallback = 'Ocurrió un error al procesar l
 
   return fallback;
 }
+
+export function calcularMargenProducto(costoCompra, precioVenta) {
+  const costo = Number(costoCompra ?? 0);
+  const venta = Number(precioVenta ?? 0);
+  if (Number.isNaN(costo) || Number.isNaN(venta) || venta <= 0) {
+    return { costo: 0, venta: 0, ganancia: 0, margen: null };
+  }
+  const ganancia = venta - costo;
+  const margen = (ganancia / venta) * 100;
+  return { costo, venta, ganancia, margen };
+}
