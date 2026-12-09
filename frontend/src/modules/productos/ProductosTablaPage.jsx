@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Edit3, Eye, LayoutGrid, Plus, Search, Shirt, Trash2, X } from 'lucide-react';
+import { Boxes, Edit3, Eye, LayoutGrid, Plus, Search, Shirt, Trash2, X } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { extractApiError, formatMoney, imagenUrl } from '../../utils/formatters';
@@ -107,8 +107,14 @@ export default function ProductosTablaPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-wine">Tabla de Prendas e Inventario</h1>
-          <p className="text-sm text-muted">Listado detallado de prendas activas en catálogo.</p>
+          <p className="text-xs font-semibold text-muted mb-0.5">
+            <Link to="/productos" className="text-primary hover:underline">
+              Catálogo
+            </Link>{' '}
+            / Vista de tabla
+          </p>
+          <h1 className="font-serif text-2xl font-bold text-wine">Catálogo · Vista de Tabla</h1>
+          <p className="text-sm text-muted">Listado detallado de productos activos en el catálogo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link to="/productos" className="btn-outline-boutique bg-white">
@@ -254,6 +260,13 @@ export default function ProductosTablaPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            to={`/productos/inventario?buscar=${encodeURIComponent(prod.codigo)}&abrir=${prod.id_producto}`}
+                            title="Ver en inventario"
+                            className="p-2 rounded-lg border border-line text-wine hover:bg-peach-light hover:text-primary transition"
+                          >
+                            <Boxes className="w-4 h-4" />
+                          </Link>
                           <Link
                             to={`/productos/${prod.id_producto}`}
                             title="Ver detalle"

@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Boxes,
@@ -6,6 +7,7 @@ import {
   ChevronRight,
   Coins,
   Edit3,
+  ExternalLink,
   Search,
   Shirt,
   TrendingUp,
@@ -79,14 +81,25 @@ function ThumbnailPrenda({ src, nombre }) {
 export default function InventarioPage() {
   const toast = useToast();
   const { esAdmin } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [buscar, setBuscar] = useState('');
+  const [buscar, setBuscar] = useState(() => searchParams.get('buscar') || '');
   const [categoria, setCategoria] = useState('');
   const [talla, setTalla] = useState('');
   const [color, setColor] = useState('');
-  const [estadoStock, setEstadoStock] = useState('');
+  const [estadoStock, setEstadoStock] = useState(() => searchParams.get('estado_stock') || '');
   const [orden, setOrden] = useState('nombre_asc');
   const [page, setPage] = useState(1);
+
+  const abrirParam = searchParams.get('abrir');
+
+  useEffect(() => {
+    const qBuscar = searchParams.get('buscar') || '';
+    const qEstado = searchParams.get('estado_stock') || '';
+    setBuscar(qBuscar);
+    setEstadoStock(qEstado);
+    setPage(1);
+  }, [searchParams]);
 
   const [resumen, setResumen] = useState({
     total_productos: 0,
@@ -128,18 +141,25 @@ export default function InventarioPage() {
           page,
         },
       });
+      const lista = res.data.productos?.data || [];
       setResumen(res.data.resumen || {});
-      setProductos(res.data.productos?.data || []);
+      setProductos(lista);
       setMeta(res.data.productos || null);
       setFiltrosOpciones(
         res.data.filtros || { categorias: [], tallas: [], colores: [] }
       );
+      if (abrirParam) {
+        const idNum = Number(abrirParam);
+        if (lista.some((item) => item.id_producto === idNum)) {
+          setExpandidas((prev) => new Set(prev).add(idNum));
+        }
+      }
     } catch (err) {
       toast.error(extractApiError(err, 'No se pudo cargar el inventario.'));
     } finally {
       setCargando(false);
     }
-  }, [buscar, categoria, talla, color, estadoStock, orden, page, toast]);
+  }, [buscar, categoria, talla, color, estadoStock, orden, page, abrirParam, toast]);
 
   useEffect(() => {
     cargar();
@@ -180,6 +200,7 @@ export default function InventarioPage() {
     setEstadoStock('');
     setOrden('nombre_asc');
     setPage(1);
+    setSearchParams({});
   };
 
   const abrirEditarMinimo = (producto) => {
@@ -209,6 +230,12 @@ export default function InventarioPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
+          <p className="text-xs font-semibold text-muted mb-0.5">
+            <Link to="/productos" className="text-primary hover:underline">
+              Catálogo
+            </Link>{' '}
+            / Inventario
+          </p>
           <h1 className="font-serif text-2xl font-bold text-wine">Inventario</h1>
           <p className="text-sm text-muted">
             Consulta existencias por prenda y variante, valorización, márgenes y alertas de reposición.
@@ -448,18 +475,19 @@ export default function InventarioPage() {
                 <th className="px-4 py-3.5 text-right">Precio Venta</th>
                 <th className="px-4 py-3.5 text-center">Margen</th>
                 <th className="px-4 py-3.5 text-center">Estado</th>
+                <th className="px-4 py-3.5 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {cargando ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-muted">
+                  <td colSpan={9} className="px-4 py-10 text-center text-muted">
                     Cargando inventario...
                   </td>
                 </tr>
               ) : productos.length === 0 ? (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     <EmptyState
                       icono={Boxes}
                       titulo="No hay prendas con esos criterios"
@@ -556,11 +584,19 @@ export default function InventarioPage() {
                         <td className="px-4 py-3.5 text-center">
                           <Badge variante={estadoInfo.variante}>{estadoInfo.label}</Badge>
                         </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <Link
+                            to={`/productos/${p.id_producto}/editar`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-wine hover:bg-peach-light hover:text-primary transition whitespace-nowrap"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> Editar producto
+                          </Link>
+                        </td>
                       </tr>
 
                       {estaExpandida && (
                         <tr className="bg-appBg/65">
-                          <td colSpan={8} className="px-6 py-3.5 border-t border-line/60">
+                          <td colSpan={9} className="px-6 py-3.5 border-t border-line/60">
                             {variantesOrdenadas.length === 0 ? (
                               <p className="text-xs text-muted">
                                 Esta prenda no tiene variantes activas registradas.

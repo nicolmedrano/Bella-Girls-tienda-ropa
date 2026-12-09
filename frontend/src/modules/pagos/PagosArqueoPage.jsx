@@ -574,7 +574,7 @@ export default function PagosArqueoPage() {
 
       {tab === 'historial' && <HistorialArqueosTab esAdmin={esAdmin} onReabierta={cargar} />}
 
-      {tab === 'auditoria' && <AuditoriaCajaTab />}
+      {tab === 'auditoria' && <AuditoriaCajaTab esAdmin={esAdmin} />}
 
       {/* Modales */}
       <AbrirCajaModal

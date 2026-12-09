@@ -61,7 +61,7 @@ export default function CompraFormPage() {
       })
       .catch((err) => {
         toast.error(extractApiError(err, 'No se pudo cargar proveedores y prendas.'));
-        navigate('/compras');
+        navigate('/proveedores/compras');
       })
       .finally(() => {
         if (activo) setCargando(false);
@@ -237,7 +237,7 @@ export default function CompraFormPage() {
         items: payloadItems,
       });
       toast.exito(res.data.message);
-      navigate('/compras');
+      navigate('/proveedores/compras');
     } catch (err) {
       toast.error(extractApiError(err, 'No se pudo registrar la compra.'));
     } finally {
@@ -253,11 +253,21 @@ export default function CompraFormPage() {
     <div className="space-y-5 max-w-5xl mx-auto">
       <div>
         <Link
-          to="/compras"
+          to="/proveedores/compras"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline mb-1"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Volver a compras
         </Link>
+        <p className="text-xs font-semibold text-muted mb-0.5">
+          <Link to="/proveedores" className="text-primary hover:underline">
+            Proveedores
+          </Link>{' '}
+          /{' '}
+          <Link to="/proveedores/compras" className="text-primary hover:underline">
+            Compras
+          </Link>{' '}
+          / Nueva compra
+        </p>
         <h1 className="font-serif text-2xl font-bold text-wine">Registrar Nueva Compra</h1>
       </div>
 
@@ -584,7 +594,7 @@ export default function CompraFormPage() {
 
         <div className="flex justify-end gap-3">
           <Link
-            to="/compras"
+            to="/proveedores/compras"
             className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-semibold text-wine hover:bg-peach-light"
           >
             Cancelar

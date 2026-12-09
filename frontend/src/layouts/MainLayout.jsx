@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Boxes,
+  ChevronDown,
   CreditCard,
   FolderTree,
   LayoutDashboard,
@@ -23,15 +24,159 @@ import NotificacionesBell from '../components/NotificacionesBell';
 
 const SIDEBAR_STORAGE_KEY = 'bg-sidebar';
 
+function SidebarAcordeon({
+  titulo,
+  icono: IconoPadre,
+  to,
+  abierto,
+  activo,
+  activoDirecto = false,
+  onAbrir,
+  onToggle,
+  colapsadoDesktop,
+  onNavegar,
+  items,
+}) {
+  const claseContenedor = `w-[calc(100%-1.5rem)] flex items-center justify-between mx-3 my-1 rounded-xl text-[15px] font-semibold transition-all duration-200 border-l-[3px] ${
+    activoDirecto
+      ? 'bg-grad-accent text-white border-primary shadow-md'
+      : activo
+        ? colapsadoDesktop && !to
+          ? 'lg:bg-grad-accent lg:text-white lg:border-primary lg:shadow-md bg-white/65 text-wine border-primary'
+          : 'bg-white/65 text-wine border-primary'
+        : 'text-wine border-transparent hover:bg-white/50 hover:border-primary'
+  } ${colapsadoDesktop ? 'lg:w-[calc(100%-1.25rem)] lg:justify-center lg:mx-2.5' : ''}`;
+
+  return (
+    <div>
+      {to ? (
+        <div className={claseContenedor}>
+          <NavLink
+            to={to}
+            title={titulo}
+            onClick={() => {
+              onAbrir?.();
+              onNavegar?.();
+            }}
+            className={`flex-1 flex items-center gap-3 px-3.5 py-2.5 min-w-0 ${
+              colapsadoDesktop ? 'lg:justify-center lg:px-0' : ''
+            }`}
+          >
+            <IconoPadre size={20} className="shrink-0" />
+            <span className={colapsadoDesktop ? 'lg:hidden truncate' : 'truncate'}>{titulo}</span>
+          </NavLink>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={abierto}
+            aria-label={abierto ? `Contraer submenú de ${titulo}` : `Expandir submenú de ${titulo}`}
+            title={abierto ? `Contraer ${titulo}` : `Expandir ${titulo}`}
+            className={`px-2.5 py-2.5 rounded-r-xl transition ${
+              activoDirecto ? 'text-white/90 hover:text-white' : 'text-wine/80 hover:text-primary'
+            } ${colapsadoDesktop ? 'lg:hidden' : ''}`}
+          >
+            <ChevronDown
+              size={16}
+              className={`shrink-0 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`}
+            />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={abierto}
+          title={titulo}
+          className={`${claseContenedor} gap-3 px-3.5 py-2.5 ${
+            colapsadoDesktop ? 'lg:px-0' : ''
+          }`}
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <IconoPadre size={20} className="shrink-0" />
+            <span className={colapsadoDesktop ? 'lg:hidden truncate' : 'truncate'}>{titulo}</span>
+          </span>
+          <ChevronDown
+            size={16}
+            className={`shrink-0 transition-transform duration-200 ${abierto ? 'rotate-180' : ''} ${
+              colapsadoDesktop ? 'lg:hidden' : ''
+            }`}
+          />
+        </button>
+      )}
+
+      {abierto && (
+        <div
+          className={
+            colapsadoDesktop
+              ? 'lg:mx-2.5 lg:my-1 lg:py-1 lg:rounded-xl lg:bg-white/40 lg:flex lg:flex-col lg:items-center lg:gap-1 lg:pl-0 lg:border-l-0 ml-6 mr-3 pl-2.5 border-l-2 border-primary-soft/50 space-y-1 my-1'
+              : 'ml-6 mr-3 pl-2.5 border-l-2 border-primary-soft/50 space-y-1 my-1'
+          }
+        >
+          {items.map((item) => {
+            const IconoHijo = item.icono;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                title={item.title || item.label}
+                onClick={onNavegar}
+                className={({ isActive }) => {
+                  const marcado = item.activo !== undefined ? item.activo : isActive;
+                  return `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                    marcado ? 'bg-grad-accent text-white shadow-sm' : 'text-wine hover:bg-white/55'
+                  } ${colapsadoDesktop ? 'lg:justify-center lg:px-0 lg:w-10 lg:h-9' : ''}`;
+                }}
+              >
+                <IconoHijo size={17} className="shrink-0" />
+                <span className={colapsadoDesktop ? 'lg:hidden' : ''}>{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MainLayout() {
   const { usuario, esAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const estaEnInventario =
+    location.pathname.startsWith('/inventario') ||
+    location.pathname.startsWith('/productos/inventario');
+  const estaEnCatalogo =
+    location.pathname.startsWith('/productos') && !estaEnInventario;
+  const estaEnProductos = estaEnCatalogo || estaEnInventario;
+
+  const estaEnCompras =
+    location.pathname.startsWith('/proveedores/compras') ||
+    location.pathname.startsWith('/compras');
+  const estaEnProveedoresDirecto =
+    location.pathname.startsWith('/proveedores') && !estaEnCompras;
+  const estaEnProveedores = estaEnProveedoresDirecto || estaEnCompras;
 
   const [colapsadoDesktop, setColapsadoDesktop] = useState(() => {
     return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'collapsed';
   });
   const [abiertoMovil, setAbiertoMovil] = useState(false);
+  const [productosAbierto, setProductosAbierto] = useState(estaEnProductos);
+  const [proveedoresAbierto, setProveedoresAbierto] = useState(estaEnProveedores);
   const [busqueda, setBusqueda] = useState('');
+
+  useEffect(() => {
+    if (estaEnProductos) {
+      setProductosAbierto(true);
+    }
+  }, [estaEnProductos]);
+
+  useEffect(() => {
+    if (estaEnProveedores) {
+      setProveedoresAbierto(true);
+    }
+  }, [estaEnProveedores]);
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_STORAGE_KEY, colapsadoDesktop ? 'collapsed' : 'expanded');
@@ -138,15 +283,27 @@ export default function MainLayout() {
             {!colapsadoDesktop && <span>Historial de Pedidos</span>}
           </NavLink>
 
-          <NavLink to="/productos" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-            <Box size={20} className="shrink-0" />
-            {!colapsadoDesktop && <span>Productos</span>}
-          </NavLink>
-
-          <NavLink to="/inventario" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-            <Boxes size={20} className="shrink-0" />
-            {!colapsadoDesktop && <span>Inventario</span>}
-          </NavLink>
+          <SidebarAcordeon
+            titulo="Catálogo"
+            icono={Box}
+            to="/productos"
+            abierto={productosAbierto}
+            activo={estaEnProductos}
+            activoDirecto={estaEnCatalogo}
+            onAbrir={() => setProductosAbierto(true)}
+            onToggle={() => setProductosAbierto((prev) => !prev)}
+            colapsadoDesktop={colapsadoDesktop}
+            onNavegar={() => setAbiertoMovil(false)}
+            items={[
+              {
+                to: '/productos/inventario',
+                label: 'Inventario',
+                title: 'Inventario',
+                icono: Boxes,
+                activo: estaEnInventario,
+              },
+            ]}
+          />
 
           <NavLink to="/pagos" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
             <CreditCard size={20} className="shrink-0" />
@@ -166,15 +323,27 @@ export default function MainLayout() {
                 {!colapsadoDesktop && <span>Categorías</span>}
               </NavLink>
 
-              <NavLink to="/compras" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-                <ShoppingCart size={20} className="shrink-0" />
-                {!colapsadoDesktop && <span>Compras</span>}
-              </NavLink>
-
-              <NavLink to="/proveedores" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-                <Truck size={20} className="shrink-0" />
-                {!colapsadoDesktop && <span>Proveedores</span>}
-              </NavLink>
+              <SidebarAcordeon
+                titulo="Proveedores"
+                icono={Truck}
+                to="/proveedores"
+                abierto={proveedoresAbierto}
+                activo={estaEnProveedores}
+                activoDirecto={estaEnProveedoresDirecto}
+                onAbrir={() => setProveedoresAbierto(true)}
+                onToggle={() => setProveedoresAbierto((prev) => !prev)}
+                colapsadoDesktop={colapsadoDesktop}
+                onNavegar={() => setAbiertoMovil(false)}
+                items={[
+                  {
+                    to: '/proveedores/compras',
+                    label: 'Compras',
+                    title: 'Compras',
+                    icono: ShoppingCart,
+                    activo: estaEnCompras,
+                  },
+                ]}
+              />
 
               <NavLink to="/usuarios" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
                 <UserCog size={20} className="shrink-0" />

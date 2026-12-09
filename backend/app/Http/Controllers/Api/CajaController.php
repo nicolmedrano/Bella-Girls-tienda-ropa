@@ -15,6 +15,8 @@ use App\Models\Pago;
 use App\Models\Usuario;
 use App\Models\Venta;
 use App\Services\ArqueoService;
+use App\Services\InformeAuditoriaSemanalService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -270,12 +272,85 @@ class CajaController extends Controller
             $query->where('accion', $request->get('accion'));
         }
 
+        if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
+            try {
+                $inicio = Carbon::createFromFormat('Y-m-d', (string) $request->get('fecha_inicio'), 'America/La_Paz')
+                    ->startOfDay()
+                    ->setTimezone(config('app.timezone'));
+                $fin = Carbon::createFromFormat('Y-m-d', (string) $request->get('fecha_fin'), 'America/La_Paz')
+                    ->endOfDay()
+                    ->setTimezone(config('app.timezone'));
+
+                $query->whereBetween('created_at', [$inicio, $fin]);
+            } catch (\Throwable $e) {
+                // Si las fechas no tienen formato válido Y-m-d, ignorar el filtro de semana
+            }
+        }
+
         $auditorias = $query->orderByDesc('created_at')->paginate(20);
 
         return response()->json([
             'success' => true,
             'auditorias' => $auditorias,
         ], 200);
+    }
+
+    public function descargarAuditoriaSemanalPdf(
+        Request $request,
+        InformeAuditoriaSemanalService $informeService
+    ): Response|JsonResponse {
+        /** @var Usuario $admin */
+        $admin = Auth::user();
+        if (!$admin || !$admin->esAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Solo el rol Administrador puede generar o descargar el informe semanal.',
+            ], 403);
+        }
+
+        $fecha = $request->get('fecha_inicio') ?: Carbon::now('America/La_Paz')->toDateString();
+        $sucursal = $request->get('sucursal', ArqueoService::SUCURSAL_DEFAULT);
+        $esPreview = $request->boolean('preview');
+
+        $datos = $informeService->recopilarDatos((string) $fecha, $admin, (string) $sucursal);
+        $contenido = $informeService->construirPdf($datos)->output();
+
+        // Registrar después de construir el documento para que esta entrada no aparezca dentro del informe
+        $informeService->registrarGeneracion($admin, $datos, $esPreview ? 'PDF (Vista previa)' : 'PDF');
+
+        $disposicion = $esPreview ? 'inline' : 'attachment';
+
+        return response($contenido, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "{$disposicion}; filename=\"{$datos['archivo_pdf']}\"",
+        ]);
+    }
+
+    public function descargarAuditoriaSemanalExcel(
+        Request $request,
+        InformeAuditoriaSemanalService $informeService
+    ): Response|JsonResponse {
+        /** @var Usuario $admin */
+        $admin = Auth::user();
+        if (!$admin || !$admin->esAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Solo el rol Administrador puede generar o descargar el informe semanal.',
+            ], 403);
+        }
+
+        $fecha = $request->get('fecha_inicio') ?: Carbon::now('America/La_Paz')->toDateString();
+        $sucursal = $request->get('sucursal', ArqueoService::SUCURSAL_DEFAULT);
+
+        $datos = $informeService->recopilarDatos((string) $fecha, $admin, (string) $sucursal);
+        $contenido = $informeService->construirExcelXlsx($datos);
+
+        $informeService->registrarGeneracion($admin, $datos, 'Excel (.xlsx)');
+
+        return response($contenido, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"{$datos['archivo_excel']}\"",
+        ]);
     }
 
     public function verificarPago(Pago $pago, Request $request, ArqueoService $arqueoService): JsonResponse

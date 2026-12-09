@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Edit3, History, Layers, Shirt, Trash2 } from 'lucide-react';
+import { ArrowLeft, Boxes, Edit3, History, Layers, Shirt, Trash2 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { extractApiError, formatDate, formatMoney, imagenUrl } from '../../utils/formatters';
@@ -79,14 +79,28 @@ export default function ProductoDetallePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/productos"
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-        >
-          <ArrowLeft className="w-4 h-4" /> Volver al catálogo
-        </Link>
+        <div className="space-y-0.5">
+          <p className="text-xs font-semibold text-muted">
+            <Link to="/productos" className="text-primary hover:underline">
+              Catálogo
+            </Link>{' '}
+            / {producto.nombre}
+          </p>
+          <Link
+            to="/productos"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
+          >
+            <ArrowLeft className="w-4 h-4" /> Volver al catálogo
+          </Link>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to={`/productos/inventario?buscar=${encodeURIComponent(producto.codigo)}&abrir=${producto.id_producto}`}
+            className="btn-outline-boutique bg-white"
+          >
+            <Boxes className="w-4 h-4" /> Ver en inventario
+          </Link>
           {esAdmin && (
             <button
               type="button"

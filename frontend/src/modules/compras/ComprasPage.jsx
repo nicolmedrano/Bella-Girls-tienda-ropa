@@ -100,10 +100,16 @@ export default function ComprasPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <p className="text-xs font-semibold text-muted mb-0.5">
+            <Link to="/proveedores" className="text-primary hover:underline">
+              Proveedores
+            </Link>{' '}
+            / Compras
+          </p>
           <h1 className="font-serif text-2xl font-bold text-wine">Compras e Ingresos de Stock</h1>
           <p className="text-sm text-muted">Registra facturas de proveedores e ingresa inventario al Kardex.</p>
         </div>
-        <Link to="/compras/nueva" className="btn-boutique">
+        <Link to="/proveedores/compras/nueva" className="btn-boutique">
           <Plus className="w-4 h-4" /> Nueva Compra
         </Link>
       </div>

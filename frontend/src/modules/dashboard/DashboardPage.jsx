@@ -552,7 +552,7 @@ export default function DashboardPage() {
 
               {/* Tarjeta 4: Agotadas / stock bajo (alerta suave + enlace a Inventario filtrado) */}
               <Link
-                to="/productos/tabla?stock=critico"
+                to="/productos/inventario?estado_stock=stock_bajo"
                 className={`col-span-12 md:col-span-6 lg:col-span-3 rounded-2xl border p-5 shadow-sm transition-all duration-200 flex items-start justify-between gap-3 group hover:-translate-y-0.5 hover:shadow-md ${
                   stockCriticoTotal > 0
                     ? 'bg-gradient-to-br from-[#FFEAF0] via-[#FFE2DC] to-[#FED7B8]/65 border-[#DB5F84]/55'

@@ -44,8 +44,8 @@ class NotificacionController extends Controller
                 'nivel' => $esAgotado ? 'danger' : 'warning',
                 'titulo' => $esAgotado ? 'Stock agotado' : 'Stock bajo en inventario',
                 'mensaje' => "{$nombreProducto} ({$v->talla} · {$v->color}) tiene {$v->stock_actual} u. disponibles.",
-                'ruta' => "/productos/{$v->id_producto}",
-                'accion_texto' => 'Ver prenda',
+                'ruta' => '/productos/inventario?estado_stock=' . ($esAgotado ? 'agotado' : 'stock_bajo'),
+                'accion_texto' => 'Ver en inventario',
                 'fecha' => ($v->updated_at ?? $ahora)->toIso8601String(),
                 'prioridad' => $esAgotado ? 1 : 2,
             ];
@@ -142,7 +142,7 @@ class NotificacionController extends Controller
                         ? "Compra #{$compra->numero_comprobante} anulada"
                         : "Ingreso de compra #{$compra->numero_comprobante}",
                     'mensaje' => "{$prov} · Bs {$monto}",
-                    'ruta' => '/compras',
+                    'ruta' => '/proveedores/compras',
                     'accion_texto' => 'Ver compras',
                     'fecha' => ($compra->fecha_compra ?? $compra->created_at ?? $ahora)->toIso8601String(),
                     'prioridad' => 4,

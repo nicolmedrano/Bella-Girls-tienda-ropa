@@ -123,6 +123,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/proveedores/{proveedor}/estado', [ProveedorController::class, 'toggleEstado']);
 
         // Acciones administrativas exclusivas de Caja
+        Route::get('/cajas/auditoria/semanal/pdf', [CajaController::class, 'descargarAuditoriaSemanalPdf']);
+        Route::get('/cajas/auditoria/semanal/excel', [CajaController::class, 'descargarAuditoriaSemanalExcel']);
         Route::post('/cajas/{caja}/forzar-cierre', [CajaController::class, 'forzarCierre']);
         Route::post('/cajas/{caja}/reabrir', [CajaController::class, 'reabrir']);
 

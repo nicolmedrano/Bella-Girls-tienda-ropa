@@ -243,11 +243,17 @@ export default function ProductoFormPage() {
     <div className="space-y-5 max-w-4xl mx-auto">
       <div className="flex items-center justify-between gap-3">
         <div>
+          <p className="text-xs font-semibold text-muted mb-0.5">
+            <Link to="/productos" className="text-primary hover:underline">
+              Catálogo
+            </Link>{' '}
+            / {esEdicion ? 'Editar producto' : 'Nuevo producto'}
+          </p>
           <Link
             to={esEdicion ? `/productos/${id}` : '/productos'}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline mb-1"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Volver
+            <ArrowLeft className="w-3.5 h-3.5" /> {esEdicion ? 'Volver al detalle' : 'Volver al catálogo'}
           </Link>
           <h1 className="font-serif text-2xl font-bold text-wine">
             {esEdicion ? `Editar Prenda: ${form.nombre}` : 'Registrar Nueva Prenda'}

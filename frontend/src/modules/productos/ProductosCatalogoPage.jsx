@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Eye, Plus, Search, Shirt, Table2, X } from 'lucide-react';
+import { Boxes, Eye, Plus, Search, Shirt, Table2, X } from 'lucide-react';
 import api from '../../api/client';
 import { extractApiError, formatMoney, imagenUrl } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
@@ -18,40 +18,39 @@ function ProductoCard({ prod }) {
   }, [src]);
 
   return (
-    <Link
-      to={`/productos/${prod.id_producto}`}
-      className="card-boutique overflow-hidden group flex flex-col hover:-translate-y-1 hover:shadow-lg"
-    >
-      <div className="relative h-56 bg-gradient-to-br from-peach-light to-[#FAD9E6]/40 overflow-hidden flex items-center justify-center">
-        {src && !imgError ? (
-          <img
-            src={src}
-            alt={prod.nombre}
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center text-muted/60">
-            <Shirt className="w-12 h-12 mb-1" />
-            <span className="text-xs font-semibold">Sin imagen</span>
+    <div className="card-boutique overflow-hidden group flex flex-col hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
+      <Link to={`/productos/${prod.id_producto}`} className="block">
+        <div className="relative h-56 bg-gradient-to-br from-peach-light to-[#FAD9E6]/40 overflow-hidden flex items-center justify-center">
+          {src && !imgError ? (
+            <img
+              src={src}
+              alt={prod.nombre}
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center text-muted/60">
+              <Shirt className="w-12 h-12 mb-1" />
+              <span className="text-xs font-semibold">Sin imagen</span>
+            </div>
+          )}
+
+          <div className="absolute top-3 left-3">
+            <span className="rounded-full bg-white/90 backdrop-blur-xs px-2.5 py-1 text-[11px] font-bold text-wine shadow-xs">
+              {prod.categoria?.nombre || 'Sin categoría'}
+            </span>
           </div>
-        )}
 
-        <div className="absolute top-3 left-3">
-          <span className="rounded-full bg-white/90 backdrop-blur-xs px-2.5 py-1 text-[11px] font-bold text-wine shadow-xs">
-            {prod.categoria?.nombre || 'Sin categoría'}
-          </span>
+          <div className="absolute top-3 right-3">
+            <Badge variante={stock === 0 ? 'danger' : stock <= Number(prod.stock_minimo ?? 3) ? 'warning' : 'success'}>
+              Stock: {stock} u.
+            </Badge>
+          </div>
         </div>
+      </Link>
 
-        <div className="absolute top-3 right-3">
-          <Badge variante={stock === 0 ? 'danger' : stock <= 5 ? 'warning' : 'success'}>
-            {stock} u.
-          </Badge>
-        </div>
-      </div>
-
-      <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-        <div>
+      <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
+        <Link to={`/productos/${prod.id_producto}`} className="block">
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
             {prod.codigo}
           </p>
@@ -59,20 +58,30 @@ function ProductoCard({ prod }) {
             {prod.nombre}
           </h3>
           {prod.marca && <p className="text-xs text-muted">{prod.marca}</p>}
-        </div>
+        </Link>
 
-        <div className="pt-2 border-t border-line flex items-center justify-between">
-          <div>
+        <div className="pt-2 border-t border-line space-y-2">
+          <div className="flex items-center justify-between">
             <span className="text-lg font-extrabold text-primary">
               {formatMoney(prod.precio_venta)}
             </span>
+            <Link
+              to={`/productos/${prod.id_producto}`}
+              className="inline-flex items-center gap-1 text-xs font-bold text-wine hover:text-primary"
+            >
+              <Eye className="w-3.5 h-3.5" /> Detalle
+            </Link>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-wine group-hover:text-primary">
-            <Eye className="w-3.5 h-3.5" /> Detalle
-          </span>
+
+          <Link
+            to={`/productos/inventario?buscar=${encodeURIComponent(prod.codigo)}&abrir=${prod.id_producto}`}
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-appBg/70 px-3 py-1.5 text-xs font-bold text-wine hover:bg-peach-light hover:text-primary transition"
+          >
+            <Boxes className="w-3.5 h-3.5" /> Ver en inventario
+          </Link>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
 
@@ -123,7 +132,7 @@ export default function ProductosCatalogoPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-wine">Catálogo de Prendas</h1>
+          <h1 className="font-serif text-2xl font-bold text-wine">Catálogo</h1>
           <p className="text-sm text-muted">Explora tus productos activos, precios y existencias.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
