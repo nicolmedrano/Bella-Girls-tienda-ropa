@@ -30,10 +30,15 @@ export default function LoginPage() {
       await login({ usuario, password });
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.errors?.usuario?.[0] ||
-        'No se pudo iniciar sesión. Verifique sus credenciales.';
+      const status = err.response?.status;
+      const msgBackend =
+        err.response?.data?.message || err.response?.data?.errors?.usuario?.[0];
+
+      const msg = msgBackend
+        ? msgBackend
+        : !err.response || status >= 500
+          ? 'No se pudo conectar con el servidor. Verifica que el backend (puerto 8000) esté iniciado.'
+          : 'No se pudo iniciar sesión. Verifique sus credenciales.';
       setError(msg);
     } finally {
       setCargando(false);
