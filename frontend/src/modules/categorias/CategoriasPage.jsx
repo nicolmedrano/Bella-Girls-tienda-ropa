@@ -337,7 +337,7 @@ export default function CategoriasPage() {
           <table className="w-full text-sm text-left">
             <thead className="thead-pink text-xs font-bold uppercase tracking-wider border-b border-line">
               <tr>
-                <th className="px-4 py-3.5 w-14 text-center">#</th>
+                <th className="px-4 py-3.5 w-14 text-center">N°</th>
                 <th className="px-4 py-3.5">
                   <button
                     type="button"
