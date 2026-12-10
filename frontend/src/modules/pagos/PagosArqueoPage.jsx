@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -13,12 +14,11 @@ import {
   RefreshCw,
   ShieldAlert,
   TrendingUp,
-  Wallet,
   X,
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { extractApiError, formatDate, formatMoney } from '../../utils/formatters';
+import { extractApiError, formatDate, formatMoney, METODOS_PAGO_LABELS } from '../../utils/formatters';
 import { useToast } from '../../components/ui/ToastContext';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
@@ -26,16 +26,12 @@ import Modal from '../../components/ui/Modal';
 import AbrirCajaModal from './components/AbrirCajaModal';
 import CerrarCajaModal from './components/CerrarCajaModal';
 import MovimientosCajaTab from './components/MovimientosCajaTab';
-import ApartadosAbonosTab from './components/ApartadosAbonosTab';
-import DevolucionesCambiosTab from './components/DevolucionesCambiosTab';
 import HistorialArqueosTab from './components/HistorialArqueosTab';
 import AuditoriaCajaTab from './components/AuditoriaCajaTab';
 
 const TABS = [
   { id: 'jornada', label: 'Jornada Actual (Pagos)' },
   { id: 'movimientos', label: 'Ingresos / Egresos' },
-  { id: 'apartados', label: 'Apartados y Abonos' },
-  { id: 'devoluciones', label: 'Devoluciones y Cambios' },
   { id: 'historial', label: 'Historial de Arqueos' },
   { id: 'auditoria', label: 'Auditoría' },
 ];
@@ -53,8 +49,6 @@ export default function PagosArqueoPage() {
   const [resumen, setResumen] = useState(null);
   const [pagos, setPagos] = useState([]);
   const [movimientos, setMovimientos] = useState([]);
-  const [devoluciones, setDevoluciones] = useState([]);
-  const [apartados, setApartados] = useState([]);
 
   const [metodoFiltro, setMetodoFiltro] = useState('');
   const [estadoFiltro, setEstadoFiltro] = useState('');
@@ -88,8 +82,6 @@ export default function PagosArqueoPage() {
       setResumen(res.data.resumen);
       setPagos(res.data.pagos || []);
       setMovimientos(res.data.movimientos || []);
-      setDevoluciones(res.data.devoluciones || []);
-      setApartados(res.data.apartados_pendientes || []);
     } catch (err) {
       const msg = extractApiError(err, 'No se pudo cargar el arqueo diario de caja.');
       setErrorCarga(msg);
@@ -167,8 +159,6 @@ export default function PagosArqueoPage() {
   const resumenMetodos = [
     { key: 'efectivo', label: 'Efectivo', icono: Banknote },
     { key: 'qr', label: 'QR / Banco', icono: QrCode },
-    { key: 'tarjeta', label: 'Tarjeta', icono: CreditCard },
-    { key: 'transferencia', label: 'Transferencia', icono: Wallet },
   ];
 
   return (
@@ -176,6 +166,12 @@ export default function PagosArqueoPage() {
       {/* Cabecera de estado de caja */}
       <div className="card-boutique p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-white via-appBg to-peach-light/40">
         <div className="space-y-1">
+          <p className="text-xs font-semibold text-muted">
+            <Link to="/ventas/pos" className="text-primary hover:underline">
+              Venta
+            </Link>{' '}
+            / Arqueo Diario
+          </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-serif text-2xl font-bold text-wine">Arqueo Diario y Control de Caja</h1>
             {caja ? (
@@ -189,14 +185,13 @@ export default function PagosArqueoPage() {
 
           {caja ? (
             <p className="text-xs sm:text-sm text-muted">
-              Sucursal: <strong className="text-wine">{caja.sucursal}</strong> · Abierta por{' '}
-              <strong className="text-wine">{caja.usuario_apertura?.nombre_completo}</strong> desde{' '}
+              Abierta por <strong className="text-wine">{caja.usuario_apertura?.nombre_completo}</strong> desde{' '}
               <strong className="text-wine">{formatDate(caja.fecha_apertura, true)}</strong> · Fondo inicial:{' '}
               <strong className="text-primary">{formatMoney(caja.fondo_inicial)}</strong>
             </p>
           ) : otraCajaAbierta ? (
             <p className="text-xs sm:text-sm text-warning font-semibold">
-              Hay una caja abierta en {otraCajaAbierta.sucursal} por {otraCajaAbierta.responsable} (desde{' '}
+              Hay una caja abierta por {otraCajaAbierta.responsable} (desde{' '}
               {formatDate(otraCajaAbierta.fecha_apertura, true)}). Solo puedes ver tus propias cajas.
             </p>
           ) : (
@@ -289,13 +284,13 @@ export default function PagosArqueoPage() {
         <div className="rounded-2xl border border-warning/40 bg-warning-bg px-4 py-3 flex items-center gap-2.5 text-warning text-xs sm:text-sm">
           <AlertTriangle className="w-5 h-5 shrink-0" />
           <span>
-            Tienes <strong>{alertas.pagos_pendientes_verificar}</strong> pago(s) por QR o Transferencia sin número de referencia o pendientes de verificar en la jornada actual.
+            Tienes <strong>{alertas.pagos_pendientes_verificar}</strong> pago(s) por QR sin número de referencia o pendientes de verificar en la jornada actual.
           </span>
         </div>
       )}
 
       {/* Tarjetas por método del día (arrancan en Bs 0,00) */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {resumenMetodos.map((m) => {
           const Icono = m.icono;
           return (
@@ -313,7 +308,7 @@ export default function PagosArqueoPage() {
           );
         })}
 
-        <div className="col-span-2 lg:col-span-1 card-boutique p-4 flex items-center justify-between gap-3">
+        <div className="card-boutique p-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase text-muted">Pagos Mixtos</p>
             <p className="text-lg sm:text-xl font-extrabold text-wine mt-0.5">
@@ -431,9 +426,7 @@ export default function PagosArqueoPage() {
             >
               <option value="">Todos los métodos</option>
               <option value="efectivo">Efectivo</option>
-              <option value="qr">QR</option>
-              <option value="tarjeta">Tarjeta</option>
-              <option value="transferencia">Transferencia</option>
+              <option value="qr">QR / Banco</option>
             </select>
 
             <select
@@ -469,7 +462,6 @@ export default function PagosArqueoPage() {
                     <th className="px-4 py-3.5">Hora</th>
                     <th className="px-4 py-3.5">Factura</th>
                     <th className="px-4 py-3.5">Clienta</th>
-                    <th className="px-4 py-3.5">Tipo</th>
                     <th className="px-4 py-3.5">Método</th>
                     <th className="px-4 py-3.5">Referencia</th>
                     <th className="px-4 py-3.5 text-right">Monto</th>
@@ -479,13 +471,13 @@ export default function PagosArqueoPage() {
                 <tbody className="divide-y divide-line">
                   {cargando ? (
                     <tr>
-                      <td colSpan={8} className="px-4 py-10 text-center text-muted">
+                      <td colSpan={7} className="px-4 py-10 text-center text-muted">
                         Cargando jornada...
                       </td>
                     </tr>
                   ) : errorCarga ? (
                     <tr>
-                      <td colSpan={8} className="px-4 py-10 text-center">
+                      <td colSpan={7} className="px-4 py-10 text-center">
                         <p className="text-sm font-semibold text-danger mb-3">{errorCarga}</p>
                         <button
                           type="button"
@@ -498,7 +490,7 @@ export default function PagosArqueoPage() {
                     </tr>
                   ) : pagos.length === 0 ? (
                     <tr>
-                      <td colSpan={8}>
+                      <td colSpan={7}>
                         <EmptyState icono={CreditCard} titulo="Sin pagos en la jornada actual" />
                       </td>
                     </tr>
@@ -506,7 +498,7 @@ export default function PagosArqueoPage() {
                     pagos.map((p) => {
                       const faltaVerificar =
                         p.estado === 'completado' &&
-                        ['qr', 'transferencia'].includes(p.metodo) &&
+                        p.metodo === 'qr' &&
                         (!p.verificado || !p.referencia);
                       return (
                         <tr key={p.id_pago} className="hover:bg-peach-light/30 transition">
@@ -519,10 +511,9 @@ export default function PagosArqueoPage() {
                               ? `${p.venta.cliente.nombre} ${p.venta.cliente.apellido}`
                               : 'Público General'}
                           </td>
-                          <td className="px-4 py-3.5 text-xs capitalize text-muted">
-                            {(p.tipo_pago || 'venta').replace(/_/g, ' ')}
+                          <td className="px-4 py-3.5 font-semibold text-wine">
+                            {METODOS_PAGO_LABELS[p.metodo] || p.metodo}
                           </td>
-                          <td className="px-4 py-3.5 capitalize font-semibold text-wine">{p.metodo}</td>
                           <td className="px-4 py-3.5 text-xs text-muted">
                             {p.referencia || (faltaVerificar ? <span className="text-danger font-bold">Sin ref.</span> : '-')}
                           </td>
@@ -541,7 +532,7 @@ export default function PagosArqueoPage() {
                                     setPagoVerificar(p);
                                     setRefVerificar(p.referencia || '');
                                   }}
-                                  title="Verificar referencia QR/Transferencia"
+                                  title="Verificar referencia QR"
                                   className="inline-flex items-center gap-1 rounded-lg border border-warning bg-warning-bg px-2 py-1 text-[11px] font-bold text-warning hover:opacity-85"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5" /> Verificar
@@ -562,14 +553,6 @@ export default function PagosArqueoPage() {
 
       {tab === 'movimientos' && (
         <MovimientosCajaTab cajaAbierta={Boolean(caja)} movimientos={movimientos} onActualizado={cargar} />
-      )}
-
-      {tab === 'apartados' && (
-        <ApartadosAbonosTab cajaAbierta={Boolean(caja)} apartados={apartados} onActualizado={cargar} />
-      )}
-
-      {tab === 'devoluciones' && (
-        <DevolucionesCambiosTab cajaAbierta={Boolean(caja)} devoluciones={devoluciones} onActualizado={cargar} />
       )}
 
       {tab === 'historial' && <HistorialArqueosTab esAdmin={esAdmin} onReabierta={cargar} />}

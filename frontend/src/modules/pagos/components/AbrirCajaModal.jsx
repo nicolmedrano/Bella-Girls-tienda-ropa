@@ -8,7 +8,6 @@ import { useToast } from '../../../components/ui/ToastContext';
 export default function AbrirCajaModal({ abierto, onClose, onSuccess }) {
   const toast = useToast();
   const [fondoInicial, setFondoInicial] = useState('0');
-  const [sucursal, setSucursal] = useState('Casa Matriz');
   const [guardando, setGuardando] = useState(false);
 
   const manejarSubmit = async (e) => {
@@ -17,7 +16,6 @@ export default function AbrirCajaModal({ abierto, onClose, onSuccess }) {
     try {
       const res = await api.post('/cajas/abrir', {
         fondo_inicial: Number(fondoInicial || 0),
-        sucursal: sucursal.trim() || 'Casa Matriz',
       });
       toast.exito(res.data.message || 'Caja abierta correctamente.');
       onSuccess?.();
@@ -38,17 +36,6 @@ export default function AbrirCajaModal({ abierto, onClose, onSuccess }) {
       size="sm"
     >
       <form onSubmit={manejarSubmit} className="space-y-4">
-        <div>
-          <label className="label-boutique">Sucursal</label>
-          <input
-            type="text"
-            value={sucursal}
-            onChange={(e) => setSucursal(e.target.value)}
-            className="input-boutique"
-            required
-          />
-        </div>
-
         <div>
           <label className="label-boutique">Fondo inicial en efectivo / sencillo (Bs)</label>
           <input

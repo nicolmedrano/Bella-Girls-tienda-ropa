@@ -17,7 +17,6 @@ class Pago extends Model
         'referencia',
         'verificado',
         'estado',
-        'tipo_pago',
         'fecha_pago',
     ];
 

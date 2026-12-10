@@ -7,8 +7,6 @@ use App\Models\Caja;
 use App\Models\Categoria;
 use App\Models\Cliente;
 use App\Models\DetalleVenta;
-use App\Models\Devolucion;
-use App\Models\DetalleDevolucion;
 use App\Models\MovimientoCaja;
 use App\Models\Pago;
 use App\Models\Producto;
@@ -120,9 +118,7 @@ class ArqueoCajaSeeder extends Seeder
             'subtotal' => 200.00,
             'descuento' => 0.00,
             'total' => 200.00,
-            'monto_pagado' => 200.00,
             'estado' => 'completada',
-            'tipo_venta' => 'contado',
         ]);
 
         DetalleVenta::create([
@@ -141,7 +137,6 @@ class ArqueoCajaSeeder extends Seeder
             'metodo' => 'efectivo',
             'verificado' => true,
             'estado' => 'completado',
-            'tipo_pago' => 'venta',
             'fecha_pago' => $fecha1->copy()->setTime(11, 30),
         ]);
 
@@ -156,7 +151,7 @@ class ArqueoCajaSeeder extends Seeder
             'fecha_movimiento' => $fecha1->copy()->setTime(15, 0),
         ]);
 
-        // Jornada 2 (ayer): Sobrante con pago mixto, apartado y devolución
+        // Jornada 2 (ayer): Sobrante con pago mixto
         $fecha2 = now()->subDay();
         $caja2 = Caja::create([
             'codigo_arqueo' => 'ARQ-2026-0002',
@@ -167,12 +162,12 @@ class ArqueoCajaSeeder extends Seeder
             'fecha_apertura' => $fecha2->copy()->setTime(9, 15),
             'fecha_cierre' => $fecha2->copy()->setTime(20, 10),
             'fondo_inicial' => 100.00,
-            'total_efectivo_esperado' => 250.00,
-            'total_efectivo_contado' => 255.00,
+            'total_efectivo_esperado' => 400.00,
+            'total_efectivo_contado' => 405.00,
             'diferencia' => 5.00,
             'resultado' => 'sobrante',
             'arqueo_ciego' => true,
-            'detalle_denominaciones' => ['200' => 1, '50' => 1, '5' => 1],
+            'detalle_denominaciones' => ['200' => 2, '5' => 1],
             'observaciones' => 'Sobrante de Bs 5,00 por redondeo en cambio.',
             'estado' => 'cerrada',
         ]);
@@ -186,9 +181,7 @@ class ArqueoCajaSeeder extends Seeder
             'subtotal' => 400.00,
             'descuento' => 0.00,
             'total' => 400.00,
-            'monto_pagado' => 400.00,
             'estado' => 'completada',
-            'tipo_venta' => 'contado',
         ]);
 
         DetalleVenta::create([
@@ -200,7 +193,7 @@ class ArqueoCajaSeeder extends Seeder
             'created_at' => $fecha2->copy()->setTime(14, 0),
         ]);
 
-        // Pago mixto: Bs 300 efectivo + Bs 100 QR
+        // Pago mixto: Bs 300 efectivo + Bs 100 QR (esperado = 100 + 300 = 400)
         Pago::create([
             'id_venta' => $venta2->id_venta,
             'id_caja' => $caja2->id_caja,
@@ -208,7 +201,6 @@ class ArqueoCajaSeeder extends Seeder
             'metodo' => 'efectivo',
             'verificado' => true,
             'estado' => 'completado',
-            'tipo_pago' => 'venta',
             'fecha_pago' => $fecha2->copy()->setTime(14, 0),
         ]);
         Pago::create([
@@ -219,66 +211,7 @@ class ArqueoCajaSeeder extends Seeder
             'referencia' => 'QR-DEMO-1020',
             'verificado' => true,
             'estado' => 'completado',
-            'tipo_pago' => 'venta',
             'fecha_pago' => $fecha2->copy()->setTime(14, 0),
-        ]);
-
-        // Apartado con abono parcial de Bs 50 en efectivo (total 200)
-        $ventaApartado = Venta::create([
-            'numero_factura' => 'FAC-DEMO-003',
-            'id_cliente' => $clienteFicticio->id_cliente,
-            'id_usuario' => $vendedor->id_usuario,
-            'id_caja' => $caja2->id_caja,
-            'fecha_venta' => $fecha2->copy()->setTime(16, 0),
-            'subtotal' => 200.00,
-            'descuento' => 0.00,
-            'total' => 200.00,
-            'monto_pagado' => 50.00,
-            'estado' => 'completada',
-            'tipo_venta' => 'apartado',
-            'estado_apartado' => 'pendiente',
-        ]);
-
-        DetalleVenta::create([
-            'id_venta' => $ventaApartado->id_venta,
-            'id_variante' => $variante->id_variante,
-            'cantidad' => 1,
-            'precio_unitario' => 200.00,
-            'subtotal' => 200.00,
-            'created_at' => $fecha2->copy()->setTime(16, 0),
-        ]);
-
-        Pago::create([
-            'id_venta' => $ventaApartado->id_venta,
-            'id_caja' => $caja2->id_caja,
-            'monto' => 50.00,
-            'metodo' => 'efectivo',
-            'verificado' => true,
-            'estado' => 'completado',
-            'tipo_pago' => 'abono_apartado',
-            'fecha_pago' => $fecha2->copy()->setTime(16, 0),
-        ]);
-
-        // Devolución parcial de 1 prenda (Bs 200 en efectivo) -> esperado queda en 100 + 300 + 50 - 200 = 250
-        $devolucion = Devolucion::create([
-            'id_caja' => $caja2->id_caja,
-            'id_venta_original' => $venta2->id_venta,
-            'id_usuario' => $vendedor->id_usuario,
-            'tipo' => 'devolucion',
-            'metodo_reembolso' => 'efectivo',
-            'monto_devuelto' => 200.00,
-            'diferencia_cobrada' => 0.00,
-            'motivo' => 'Talla no le quedó a la clienta (Demo)',
-            'fecha_devolucion' => $fecha2->copy()->setTime(18, 0),
-        ]);
-
-        DetalleDevolucion::create([
-            'id_devolucion' => $devolucion->id_devolucion,
-            'id_variante' => $variante->id_variante,
-            'cantidad' => 1,
-            'precio_unitario' => 200.00,
-            'subtotal' => 200.00,
-            'created_at' => $fecha2->copy()->setTime(18, 0),
         ]);
 
         AuditoriaCaja::create([

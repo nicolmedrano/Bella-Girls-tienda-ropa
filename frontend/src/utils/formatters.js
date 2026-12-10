@@ -78,13 +78,14 @@ export function imagenUrl(ruta) {
 export const METODOS_PAGO_OPCIONES = [
   { id: 'efectivo', label: 'Efectivo' },
   { id: 'qr', label: 'QR / Banco' },
-  { id: 'tarjeta', label: 'Tarjeta' },
-  { id: 'transferencia', label: 'Transferencia' },
 ];
 
-export const METODOS_PAGO_LABELS = Object.fromEntries(
-  METODOS_PAGO_OPCIONES.map((m) => [m.id, m.label])
-);
+export const METODOS_PAGO_LABELS = {
+  efectivo: 'Efectivo',
+  qr: 'QR / Banco',
+  tarjeta: 'Tarjeta',
+  transferencia: 'Transferencia',
+};
 
 export function extractApiError(err, fallback = 'Ocurrió un error al procesar la solicitud.') {
   if (err?.response?.data?.errors) {

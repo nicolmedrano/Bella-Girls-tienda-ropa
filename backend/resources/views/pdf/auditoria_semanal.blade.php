@@ -167,7 +167,7 @@
             <td style="vertical-align: middle;">
                 <div class="brand">BELLA GIRLS — TIENDA DE ROPA</div>
                 <div class="report-title">Informe Semanal de Auditoría de Caja</div>
-                <div class="subbrand">Sucursal: {{ $sucursal }} | Periodo: {{ $periodo_texto }} (Lunes a Domingo)</div>
+                <div class="subbrand">Periodo: {{ $periodo_texto }} (Lunes a Domingo)</div>
             </td>
             <td class="doc-code">
                 <div>{{ $codigo_informe }}</div>
@@ -193,8 +193,8 @@
     <tr>
         <th style="width: 18%;">N° de Informe</th>
         <td style="width: 32%;" class="bold">{{ $codigo_informe }}</td>
-        <th style="width: 18%;">Sucursal</th>
-        <td style="width: 32%;">{{ $sucursal }}</td>
+        <th style="width: 18%;">Estado del Periodo</th>
+        <td style="width: 32%;">{{ $es_parcial ? 'PARCIAL: semana en curso' : 'Periodo semanal completo' }}</td>
     </tr>
     <tr>
         <th>Periodo Evaluado</th>
@@ -204,9 +204,7 @@
     </tr>
     <tr>
         <th>Generado por</th>
-        <td>{{ $generado_por }}</td>
-        <th>Estado del Periodo</th>
-        <td>{{ $es_parcial ? 'PARCIAL: semana en curso' : 'Periodo semanal completo' }}</td>
+        <td colspan="3">{{ $generado_por }}</td>
     </tr>
 </table>
 

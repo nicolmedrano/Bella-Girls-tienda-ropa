@@ -3,10 +3,10 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Métodos de pago válidos en POS y registro de ventas
+    | Métodos de pago válidos en Nueva Venta y registro de ventas
     |--------------------------------------------------------------------------
     */
-    'metodos_pago' => ['efectivo', 'qr', 'tarjeta', 'transferencia'],
+    'metodos_pago' => ['efectivo', 'qr'],
 
     /*
     |--------------------------------------------------------------------------

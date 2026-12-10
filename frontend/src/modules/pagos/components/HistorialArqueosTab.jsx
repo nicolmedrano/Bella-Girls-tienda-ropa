@@ -295,7 +295,7 @@ export default function HistorialArqueosTab({ esAdmin, onReabierta }) {
               rows={3}
               value={motivoReapertura}
               onChange={(e) => setMotivoReapertura(e.target.value)}
-              placeholder="Ej. Registrar devolución pendiente del turno..."
+              placeholder="Ej. Registrar movimiento olvidado en la jornada..."
               className="input-boutique"
               required
             />

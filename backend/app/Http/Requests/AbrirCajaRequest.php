@@ -15,7 +15,6 @@ class AbrirCajaRequest extends FormRequest
     {
         return [
             'fondo_inicial' => 'required|numeric|min:0|max:9999999.99',
-            'sucursal' => 'nullable|string|max:80',
         ];
     }
 

@@ -318,10 +318,7 @@ export default function AuditoriaCajaTab({ esAdmin = false }) {
             <option value="cierre_forzado">Cierre forzado</option>
             <option value="reapertura">Reapertura</option>
             <option value="anulacion_venta">Anulación de venta</option>
-            <option value="devolucion">Devolución</option>
-            <option value="cambio">Cambio de prenda</option>
             <option value="movimiento_caja">Movimiento de caja</option>
-            <option value="abono_apartado">Abono de apartado</option>
             <option value="informe_generado">Informe generado</option>
           </select>
         </div>

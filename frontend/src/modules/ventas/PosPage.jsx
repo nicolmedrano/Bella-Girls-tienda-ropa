@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Banknote,
   CheckCircle2,
-  CreditCard,
   Layers,
   LockOpen,
   MessageCircle,
@@ -40,8 +39,6 @@ import TicketModal from '../../components/TicketModal';
 const ICONOS_METODO_PAGO = {
   efectivo: Banknote,
   qr: QrCode,
-  tarjeta: CreditCard,
-  transferencia: CheckCircle2,
 };
 
 const METODOS_PAGO = METODOS_PAGO_OPCIONES.map((m) => ({
@@ -211,7 +208,7 @@ export default function PosPage() {
   const [varianteElegidaId, setVarianteElegidaId] = useState(null);
   const [cantidadModal, setCantidadModal] = useState(1);
 
-  // Carrito, apartados y cobro
+  // Carrito y cobro
   const [carrito, setCarrito] = useState([]);
   const [confirmarVaciar, setConfirmarVaciar] = useState(false);
   const [idCliente, setIdCliente] = useState('');
@@ -219,18 +216,16 @@ export default function PosPage() {
   const [descuento, setDescuento] = useState('');
   const [motivoDescuento, setMotivoDescuento] = useState('');
   const [descuentoMaxVendedor, setDescuentoMaxVendedor] = useState(20);
-  const [tipoVenta, setTipoVenta] = useState('contado'); // 'contado' | 'apartado'
-  const [abonoInicial, setAbonoInicial] = useState('');
 
   const [pagoMixto, setPagoMixto] = useState(false);
   const [metodoPago, setMetodoPago] = useState('efectivo');
   const [referenciaPago, setReferenciaPago] = useState('');
   const [montoRecibido, setMontoRecibido] = useState('');
 
-  // Pago mixto (2 métodos)
+  // Pago mixto (Efectivo + QR / Banco)
   const [monto1, setMonto1] = useState('');
-  const [metodo2, setMetodo2] = useState('qr');
   const [referencia2, setReferencia2] = useState('');
+  const metodo2 = metodoPago === 'efectivo' ? 'qr' : 'efectivo';
 
   // Mini-modal clienta rápida
   const [modalNuevaClienta, setModalNuevaClienta] = useState(false);
@@ -255,7 +250,7 @@ export default function PosPage() {
       setCajaAbierta(res.data.caja_abierta || null);
       setCajaAnteriorSinCerrar(Boolean(res.data.caja_anterior_sin_cerrar));
     } catch (err) {
-      toast.error(extractApiError(err, 'No se pudo inicializar el Punto de Venta.'));
+      toast.error(extractApiError(err, 'No se pudo inicializar Nueva Venta.'));
     } finally {
       setCargando(false);
     }
@@ -466,12 +461,10 @@ export default function PosPage() {
     setDescuento('');
     setMotivoDescuento('');
     setMontoRecibido('');
-    setAbonoInicial('');
     setMonto1('');
     setReferenciaPago('');
     setReferencia2('');
     setPagoMixto(false);
-    setTipoVenta('contado');
   };
 
   const totalPrendas = useMemo(
@@ -550,18 +543,12 @@ export default function PosPage() {
   const descuentoNum = carrito.length === 0 ? 0 : descuentoEstado.montoBs;
   const total = carrito.length === 0 ? 0 : redondear2(Math.max(0, subtotal - descuentoNum));
 
-  const abonoInicialRaw = redondear2(String(abonoInicial || '').replace(',', '.'));
-  const montoACobrarHoy =
-    tipoVenta === 'apartado'
-      ? redondear2(Math.max(0, Math.min(total, Number.isNaN(abonoInicialRaw) ? 0 : abonoInicialRaw)))
-      : total;
-
   const monto1Raw = redondear2(String(monto1 || '').replace(',', '.'));
-  const monto1Num = redondear2(Math.max(0, Math.min(montoACobrarHoy, Number.isNaN(monto1Raw) ? 0 : monto1Raw)));
-  const monto2Num = redondear2(Math.max(0, montoACobrarHoy - monto1Num));
+  const monto1Num = redondear2(Math.max(0, Math.min(total, Number.isNaN(monto1Raw) ? 0 : monto1Raw)));
+  const monto2Num = redondear2(Math.max(0, total - monto1Num));
 
   const recibidoEstado = useMemo(() => {
-    if (pagoMixto || metodoPago !== 'efectivo' || carrito.length === 0 || montoACobrarHoy <= 0) {
+    if (pagoMixto || metodoPago !== 'efectivo' || carrito.length === 0 || total <= 0) {
       return { valido: true, valor: 0, cambio: 0, falta: 0, vacio: true, error: '' };
     }
 
@@ -571,7 +558,7 @@ export default function PosPage() {
         valido: false,
         valor: 0,
         cambio: 0,
-        falta: montoACobrarHoy,
+        falta: total,
         vacio: true,
         error: '',
       };
@@ -582,19 +569,19 @@ export default function PosPage() {
         valido: false,
         valor: 0,
         cambio: 0,
-        falta: montoACobrarHoy,
+        falta: total,
         vacio: false,
         error: 'Ingresa un monto válido (máximo 2 decimales).',
       };
     }
 
     const valor = redondear2(raw.replace(',', '.'));
-    if (valor < montoACobrarHoy) {
+    if (valor < total) {
       return {
         valido: false,
         valor,
         cambio: 0,
-        falta: redondear2(montoACobrarHoy - valor),
+        falta: redondear2(total - valor),
         vacio: false,
         error: '',
       };
@@ -603,12 +590,12 @@ export default function PosPage() {
     return {
       valido: true,
       valor,
-      cambio: redondear2(valor - montoACobrarHoy),
+      cambio: redondear2(valor - total),
       falta: 0,
       vacio: false,
       error: '',
     };
-  }, [pagoMixto, metodoPago, montoRecibido, carrito.length, montoACobrarHoy]);
+  }, [pagoMixto, metodoPago, montoRecibido, carrito.length, total]);
 
   const puedeConfirmar =
     !procesando &&
@@ -616,7 +603,7 @@ export default function PosPage() {
     Boolean(cajaAbierta) &&
     !cajaAnteriorSinCerrar &&
     descuentoEstado.valido &&
-    (pagoMixto || metodoPago !== 'efectivo' || montoACobrarHoy <= 0 || recibidoEstado.valido);
+    (pagoMixto || metodoPago !== 'efectivo' || total <= 0 || recibidoEstado.valido);
 
   const seleccionarMetodoPago = (nuevoMetodo) => {
     setMetodoPago(nuevoMetodo);
@@ -627,7 +614,7 @@ export default function PosPage() {
   };
 
   const aplicarExacto = () => {
-    setMontoRecibido(formatearInputDecimal(montoACobrarHoy));
+    setMontoRecibido(formatearInputDecimal(total));
   };
 
   const sumarBillete = (billete) => {
@@ -694,18 +681,14 @@ export default function PosPage() {
       toast.error(descuentoEstado.error || 'Revisa el descuento ingresado.');
       return;
     }
-    if (tipoVenta === 'apartado' && !idCliente) {
-      toast.error('Para un apartado debes seleccionar a la clienta.');
-      return;
-    }
-    if (!pagoMixto && metodoPago === 'efectivo' && montoACobrarHoy > 0 && !recibidoEstado.valido) {
+    if (!pagoMixto && metodoPago === 'efectivo' && total > 0 && !recibidoEstado.valido) {
       toast.error(
         recibidoEstado.error ||
-          `Ingresa el monto recibido en efectivo (mínimo ${formatMoney(montoACobrarHoy)}).`
+          `Ingresa el monto recibido en efectivo (mínimo ${formatMoney(total)}).`
       );
       return;
     }
-    if (pagoMixto && montoACobrarHoy > 0 && (monto1Num <= 0 || monto2Num <= 0)) {
+    if (pagoMixto && total > 0 && (monto1Num <= 0 || monto2Num <= 0)) {
       toast.error('En pago mixto ambos métodos deben tener un monto mayor a Bs 0,00.');
       return;
     }
@@ -718,15 +701,13 @@ export default function PosPage() {
         descuento_tipo: descuentoTipo,
         descuento_valor: descuentoEstado.valor,
         motivo_descuento: descuentoNum > 0 ? (motivoDescuento.trim() || null) : null,
-        tipo_venta: tipoVenta,
-        abono_inicial: tipoVenta === 'apartado' ? montoACobrarHoy : undefined,
         items: carrito.map((item) => ({
           id_variante: item.id_variante,
           cantidad: item.cantidad,
         })),
       };
 
-      if (pagoMixto && montoACobrarHoy > 0) {
+      if (pagoMixto && total > 0) {
         payload.pagos = [
           {
             metodo: metodoPago,
@@ -742,7 +723,7 @@ export default function PosPage() {
       } else {
         payload.metodo_pago = metodoPago;
         payload.monto_recibido =
-          metodoPago === 'efectivo' && montoACobrarHoy > 0 ? recibidoEstado.valor : null;
+          metodoPago === 'efectivo' && total > 0 ? recibidoEstado.valor : null;
         payload.referencia_pago = metodoPago !== 'efectivo' ? (referenciaPago.trim() || null) : null;
       }
 
@@ -758,9 +739,7 @@ export default function PosPage() {
       setReferencia2('');
       setMonto1('');
       setMontoRecibido('');
-      setAbonoInicial('');
       setIdCliente('');
-      setTipoVenta('contado');
       setPagoMixto(false);
       cargarDatos();
     } catch (err) {
@@ -775,14 +754,20 @@ export default function PosPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-wine">Punto de Venta (POS)</h1>
+          <p className="text-xs font-semibold text-muted mb-0.5">
+            <Link to="/ventas" className="text-primary hover:underline">
+              Venta
+            </Link>{' '}
+            / Nueva Venta
+          </p>
+          <h1 className="font-serif text-2xl font-bold text-wine">Nueva Venta</h1>
           <p className="text-sm text-muted">
             Toca una prenda para elegir su talla, tono y cantidad, y emite el comprobante.
           </p>
         </div>
         {cajaAbierta && !cajaAnteriorSinCerrar && (
           <Badge variante="success">
-            Caja abierta · {cajaAbierta.sucursal}
+            Caja abierta
           </Badge>
         )}
       </div>
@@ -920,37 +905,10 @@ export default function PosPage() {
           )}
 
           <div className="p-4 space-y-4">
-            {/* Tipo de operación: Contado vs Apartado */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setTipoVenta('contado')}
-                className={`rounded-xl border py-2 text-xs font-bold transition ${
-                  tipoVenta === 'contado'
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white border-line text-wine'
-                }`}
-              >
-                Venta al Contado
-              </button>
-              <button
-                type="button"
-                onClick={() => setTipoVenta('apartado')}
-                className={`rounded-xl border py-2 text-xs font-bold transition ${
-                  tipoVenta === 'apartado'
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white border-line text-wine'
-                }`}
-              >
-                Apartado / Abono
-              </button>
-            </div>
-
             {/* Clienta */}
             <div>
               <label htmlFor="pos-cliente" className="label-boutique flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-primary" /> Clienta{' '}
-                {tipoVenta === 'apartado' ? '(Obligatoria)' : '(Opcional)'}
+                <UserCheck className="w-3.5 h-3.5 text-primary" /> Clienta (Opcional)
               </label>
               <div className="flex items-center gap-2">
                 <select
@@ -959,9 +917,7 @@ export default function PosPage() {
                   onChange={(e) => setIdCliente(e.target.value)}
                   className="input-boutique flex-1 min-w-0"
                 >
-                  <option value="">
-                    {tipoVenta === 'apartado' ? 'Selecciona una clienta...' : 'Público General'}
-                  </option>
+                  <option value="">Público General</option>
                   {clientes.map((c) => (
                     <option key={c.id_cliente} value={c.id_cliente}>
                       {c.nombre_completo} {c.telefono ? `(${c.telefono})` : ''}
@@ -1042,22 +998,6 @@ export default function PosPage() {
               )}
             </div>
 
-            {tipoVenta === 'apartado' && (
-              <div>
-                <label className="label-boutique">Abono inicial cobrado hoy (Bs)</label>
-                <input
-                  type="number"
-                  min="0"
-                  max={total}
-                  step="0.50"
-                  value={abonoInicial}
-                  onChange={(e) => setAbonoInicial(e.target.value)}
-                  placeholder="Ej. 50.00"
-                  className="input-boutique font-bold"
-                />
-              </div>
-            )}
-
             {/* Método de pago + Toggle Pago Mixto */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -1073,7 +1013,7 @@ export default function PosPage() {
                       : 'bg-white text-wine border-line hover:bg-peach-light'
                   }`}
                 >
-                  <Layers className="w-3 h-3" /> {pagoMixto ? 'Pago mixto ON' : 'Dividir en 2 métodos'}
+                  <Layers className="w-3 h-3" /> {pagoMixto ? 'Pago mixto (Efectivo + QR)' : 'Dividir en 2 métodos'}
                 </button>
               </div>
 
@@ -1109,7 +1049,7 @@ export default function PosPage() {
                     <input
                       type="number"
                       min="0.10"
-                      max={montoACobrarHoy}
+                      max={total}
                       step="0.50"
                       value={monto1}
                       onChange={(e) => setMonto1(e.target.value)}
@@ -1129,18 +1069,14 @@ export default function PosPage() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 items-end">
                   <div>
-                    <label className="label-boutique">Método 2 ({formatMoney(monto2Num)})</label>
-                    <select
-                      value={metodo2}
-                      onChange={(e) => setMetodo2(e.target.value)}
-                      className="input-boutique py-1.5"
-                    >
-                      {METODOS_PAGO.map((m) => (
-                        <option key={m.id} value={m.id}>{m.label}</option>
-                      ))}
-                    </select>
+                    <label className="label-boutique">
+                      Método 2: {METODOS_PAGO_LABELS[metodo2] || metodo2}
+                    </label>
+                    <div className="input-boutique py-1.5 bg-white/80 font-bold text-primary">
+                      {formatMoney(monto2Num)}
+                    </div>
                   </div>
                   {metodo2 !== 'efectivo' && (
                     <div>
@@ -1238,7 +1174,7 @@ export default function PosPage() {
                 metodoPago === 'efectivo' ? (
                   <div className="space-y-2">
                     <label htmlFor="pos-monto-recibido" className="label-boutique">
-                      Recibido (Bs){montoACobrarHoy > 0 ? ' *' : ''}
+                      Recibido (Bs){total > 0 ? ' *' : ''}
                     </label>
                     <input
                       id="pos-monto-recibido"
@@ -1273,7 +1209,7 @@ export default function PosPage() {
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
-                        disabled={carrito.length === 0 || montoACobrarHoy <= 0}
+                        disabled={carrito.length === 0 || total <= 0}
                         onClick={aplicarExacto}
                         className="rounded-lg border border-primary/40 bg-peach-light/80 px-2.5 py-1 text-xs font-bold text-primary hover:bg-grad-accent hover:text-white hover:border-transparent transition disabled:opacity-40"
                       >
@@ -1283,7 +1219,7 @@ export default function PosPage() {
                         <button
                           key={billete}
                           type="button"
-                          disabled={carrito.length === 0 || montoACobrarHoy <= 0}
+                          disabled={carrito.length === 0 || total <= 0}
                           onClick={() => sumarBillete(billete)}
                           className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-bold text-wine hover:bg-peach-light transition disabled:opacity-40"
                         >
@@ -1330,20 +1266,11 @@ export default function PosPage() {
                 </div>
               )}
               <div className="flex justify-between items-baseline border-t border-line pt-2">
-                <span className="font-bold text-wine">
-                  {tipoVenta === 'apartado' ? 'Total Apartado' : 'Total a Cobrar'}
-                </span>
+                <span className="font-bold text-wine">Total a Cobrar</span>
                 <span className="text-xl font-extrabold text-primary">{formatMoney(total)}</span>
               </div>
 
-              {tipoVenta === 'apartado' && (
-                <div className="flex justify-between text-xs font-bold text-wine">
-                  <span>Cobrado hoy en caja</span>
-                  <span className="text-success">{formatMoney(montoACobrarHoy)}</span>
-                </div>
-              )}
-
-              {!pagoMixto && metodoPago === 'efectivo' && montoACobrarHoy > 0 && (
+              {!pagoMixto && metodoPago === 'efectivo' && total > 0 && (
                 <>
                   <div className="flex justify-between text-xs text-muted pt-1">
                     <span>Recibido</span>
@@ -1574,7 +1501,7 @@ export default function PosPage() {
         abierto={modalNuevaClienta}
         onClose={() => !guardandoClienta && setModalNuevaClienta(false)}
         titulo="Nueva Clienta Rápida"
-        subtitulo="Registra y selecciona sin salir del Punto de Venta"
+        subtitulo="Registra y selecciona sin salir de Nueva Venta"
         size="sm"
         footer={
           <>

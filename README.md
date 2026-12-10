@@ -148,8 +148,8 @@ El seeder inicial genera los siguientes usuarios con contraseñas protegidas med
 | Rol | Usuario | Contraseña | Permisos |
 | :--- | :--- | :--- | :--- |
 | **Administrador** | `admin` | `admin123` | Control total del sistema, catálogo, inventario, compras, usuarios y arqueo de pagos. |
-| **Vendedor** | `vendedor` | `vendedor123` | Emisión de ventas POS, consulta de catálogo y registro de clientes. |
-| **Vendedor** | `sofia_ventas` | `vendedor123` | Emisión de ventas POS y atención en mostrador. |
+| **Vendedor** | `vendedor` | `vendedor123` | Emisión de ventas en Nueva Venta, consulta de catálogo y registro de clientes. |
+| **Vendedor** | `sofia_ventas` | `vendedor123` | Emisión de ventas en Nueva Venta y atención en mostrador. |
 
 ---
 
@@ -201,7 +201,7 @@ laravel-tienda-ropa/
 │   │   │   ├── AuthController.php
 │   │   │   ├── DashboardController.php
 │   │   │   ├── ProductoController.php    <-- Manejo de fotos y catálogo
-│   │   │   ├── VentaController.php       <-- Transacciones POS y tickets
+│   │   │   ├── VentaController.php       <-- Transacciones de Nueva Venta y tickets
 │   │   │   ├── CompraController.php      <-- Abastecimiento y stock
 │   │   │   ├── ClienteController.php
 │   │   │   ├── ProveedorController.php
@@ -224,7 +224,7 @@ laravel-tienda-ropa/
 │       ├── layouts/app.blade.php
 │       ├── dashboard.blade.php
 │       ├── productos/                    <-- Catálogo, fotos, formularios
-│       ├── ventas/                       <-- POS, tickets, historial
+│       ├── ventas/                       <-- Nueva Venta, tickets, historial
 │       ├── compras/
 │       ├── clientes/
 │       ├── proveedores/

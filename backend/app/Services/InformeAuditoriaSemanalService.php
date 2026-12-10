@@ -57,8 +57,7 @@ class InformeAuditoriaSemanalService
      */
     public function recopilarDatos(
         string $fechaReferencia,
-        Usuario $generadoPor,
-        string $sucursal = ArqueoService::SUCURSAL_DEFAULT
+        Usuario $generadoPor
     ): array {
         $periodo = $this->resolverPeriodo($fechaReferencia);
         /** @var Carbon $lunes */
@@ -76,7 +75,6 @@ class InformeAuditoriaSemanalService
             ->get();
 
         $cajas = Caja::with(['usuarioApertura', 'usuarioCierre', 'usuarioReapertura'])
-            ->where('sucursal', $sucursal)
             ->whereBetween('fecha_jornada', [$lunes->toDateString(), $domingo->toDateString()])
             ->orderBy('fecha_jornada')
             ->orderBy('fecha_apertura')
@@ -226,7 +224,6 @@ class InformeAuditoriaSemanalService
             'periodo_texto' => $periodo['periodo_texto'],
             'archivo_pdf' => $periodo['archivo_pdf'],
             'archivo_excel' => $periodo['archivo_excel'],
-            'sucursal' => $sucursal,
             'generado_en' => Carbon::now('America/La_Paz')->format('d/m/Y H:i:s'),
             'generado_por' => $generadoPor->nombre_completo ?: $generadoPor->usuario,
             'logo_base64' => $logoBase64,
@@ -319,7 +316,7 @@ class InformeAuditoriaSemanalService
      */
     public function registrarGeneracion(Usuario $admin, array $datos, string $formato): void
     {
-        $cajaAbierta = $this->arqueoService->obtenerCajaAbierta($datos['sucursal'] ?? ArqueoService::SUCURSAL_DEFAULT);
+        $cajaAbierta = $this->arqueoService->obtenerCajaAbierta();
         $usuarioNombre = $admin->nombre_completo ?: $admin->usuario;
 
         $this->arqueoService->registrarAuditoria(

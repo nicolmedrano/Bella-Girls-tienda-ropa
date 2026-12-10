@@ -77,11 +77,6 @@ class Caja extends Model
         return $this->hasMany(MovimientoCaja::class, 'id_caja', 'id_caja');
     }
 
-    public function devoluciones()
-    {
-        return $this->hasMany(Devolucion::class, 'id_caja', 'id_caja');
-    }
-
     public function auditorias()
     {
         return $this->hasMany(AuditoriaCaja::class, 'id_caja', 'id_caja');

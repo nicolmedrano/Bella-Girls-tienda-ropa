@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AnularVentaRequest;
-use App\Http\Requests\StoreAbonoApartadoRequest;
 use App\Http\Requests\StoreVentaRequest;
 use App\Models\Cliente;
 use App\Models\Producto;
@@ -26,7 +25,6 @@ class VentaController extends Controller
             'detalles.variante.producto',
             'pagos',
             'caja',
-            'devoluciones.detalles',
         ]);
 
         if ($request->filled('buscar')) {
@@ -43,10 +41,6 @@ class VentaController extends Controller
 
         if ($request->filled('estado')) {
             $query->where('estado', $request->get('estado'));
-        }
-
-        if ($request->filled('tipo_venta')) {
-            $query->where('tipo_venta', $request->get('tipo_venta'));
         }
 
         if ($request->filled('fecha_desde')) {
@@ -91,7 +85,7 @@ class VentaController extends Controller
             'clientes' => $clientes,
             'productos' => $productos,
             'config_cobro' => [
-                'metodos_pago' => config('ventas.metodos_pago', ['efectivo', 'qr', 'tarjeta', 'transferencia']),
+                'metodos_pago' => config('ventas.metodos_pago', ['efectivo', 'qr']),
                 'descuento_max_vendedor_porcentaje' => (float) config('ventas.descuento_max_vendedor_porcentaje', 20),
             ],
             'caja_abierta' => $cajaAbierta,
@@ -121,7 +115,6 @@ class VentaController extends Controller
             'detalles.variante.producto',
             'pagos',
             'caja',
-            'devoluciones.detalles.variante.producto',
         ]);
 
         return response()->json([
@@ -139,17 +132,5 @@ class VentaController extends Controller
             'message' => "Venta #{$venta->numero_factura} anulada y stock restaurado.",
             'venta' => $venta->fresh(['cliente', 'usuario', 'usuarioAnulacion', 'detalles.variante.producto', 'pagos']),
         ], 200);
-    }
-
-    public function abonar(Venta $venta, StoreAbonoApartadoRequest $request, VentaService $ventaService): JsonResponse
-    {
-        $pago = $ventaService->registrarAbonoApartado($venta, $request->validated(), (int) Auth::id());
-
-        return response()->json([
-            'success' => true,
-            'message' => "Abono de Bs " . number_format((float) $pago->monto, 2, ',', '.') . " registrado al apartado #{$venta->numero_factura}.",
-            'pago' => $pago,
-            'venta' => $venta->fresh(['cliente', 'usuario', 'detalles.variante.producto', 'pagos']),
-        ], 201);
     }
 }

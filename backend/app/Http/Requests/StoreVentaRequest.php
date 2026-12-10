@@ -17,10 +17,9 @@ class StoreVentaRequest extends FormRequest
         $metodoPago = strtolower(trim((string) $this->input('metodo_pago', '')));
         $descuentoTipo = $this->input('descuento_tipo', 'bs');
         $descuentoValor = $this->input('descuento_valor', $this->input('descuento', 0));
-        $abonoInicial = $this->input('abono_inicial');
         $pagosRaw = $this->input('pagos');
 
-        // En pago simple con QR, Tarjeta o Transferencia ignoramos monto_recibido
+        // En pago simple con QR ignoramos monto_recibido
         $esPagoSimpleNoEfectivo = empty($pagosRaw) && $metodoPago !== '' && $metodoPago !== 'efectivo';
         $montoRecibido = $esPagoSimpleNoEfectivo
             ? null
@@ -39,9 +38,6 @@ class StoreVentaRequest extends FormRequest
                 : null,
             'monto_recibido' => $montoRecibido,
             'referencia_pago' => $referencia,
-            'abono_inicial' => $abonoInicial === '' || $abonoInicial === null
-                ? null
-                : $this->normalizarDecimal($abonoInicial),
         ];
 
         if (is_array($pagosRaw)) {
@@ -64,7 +60,7 @@ class StoreVentaRequest extends FormRequest
 
     public function rules(): array
     {
-        $metodosValidos = config('ventas.metodos_pago', ['efectivo', 'qr', 'tarjeta', 'transferencia']);
+        $metodosValidos = config('ventas.metodos_pago', ['efectivo', 'qr']);
 
         return [
             'id_cliente' => 'nullable|exists:clientes,id_cliente',
@@ -72,8 +68,6 @@ class StoreVentaRequest extends FormRequest
             'descuento_valor' => 'nullable|numeric|min:0|regex:/^\d+(\.\d{1,2})?$/',
             'descuento' => 'nullable|numeric|min:0',
             'motivo_descuento' => 'nullable|string|max:255',
-            'tipo_venta' => 'nullable|in:contado,apartado',
-            'abono_inicial' => 'nullable|numeric|min:0|regex:/^\d+(\.\d{1,2})?$/',
             'metodo_pago' => ['required_without:pagos', 'nullable', 'string', Rule::in($metodosValidos)],
             'monto_recibido' => 'nullable|numeric|min:0|regex:/^\d+(\.\d{1,2})?$/',
             'referencia_pago' => 'nullable|string|max:100',
@@ -93,8 +87,8 @@ class StoreVentaRequest extends FormRequest
             'items.required' => 'Debe agregar al menos una prenda al carrito de venta.',
             'items.min' => 'El carrito no puede estar vacío.',
             'metodo_pago.required_without' => 'Debe seleccionar un método de pago.',
-            'metodo_pago.in' => 'El método de pago seleccionado no es válido.',
-            'pagos.*.metodo.in' => 'Uno de los métodos de pago seleccionados no es válido.',
+            'metodo_pago.in' => 'El método de pago seleccionado no es válido. Solo se acepta Efectivo o QR / Banco.',
+            'pagos.*.metodo.in' => 'Uno de los métodos de pago seleccionados no es válido. Solo se acepta Efectivo o QR / Banco.',
             'descuento_valor.numeric' => 'El descuento debe ser un número válido.',
             'descuento_valor.min' => 'El descuento no puede ser negativo.',
             'descuento_valor.regex' => 'El descuento admite máximo 2 decimales.',

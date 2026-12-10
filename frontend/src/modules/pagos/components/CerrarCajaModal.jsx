@@ -158,16 +158,8 @@ export default function CerrarCajaModal({ abierto, onClose, caja, resumen, onSuc
                     <span>{formatMoney(resumen?.desglose_efectivo?.ventas_efectivo)}</span>
                   </div>
                   <div className="flex justify-between text-xs text-muted">
-                    <span>(+) Abonos apartados</span>
-                    <span>{formatMoney(resumen?.desglose_efectivo?.abonos_efectivo)}</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-muted">
                     <span>(+) Ingresos de caja</span>
                     <span>{formatMoney(resumen?.desglose_efectivo?.ingresos_efectivo)}</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-danger">
-                    <span>(-) Devoluciones efectivo</span>
-                    <span>{formatMoney(resumen?.desglose_efectivo?.devoluciones_efectivo)}</span>
                   </div>
                   <div className="flex justify-between text-xs text-danger">
                     <span>(-) Egresos / gastos</span>
@@ -199,12 +191,12 @@ export default function CerrarCajaModal({ abierto, onClose, caja, resumen, onSuc
 
             <div className="rounded-xl border border-line bg-white p-4 space-y-2">
               <h4 className="font-serif font-bold text-wine text-sm">Conciliación Digital del Día</h4>
-              {['qr', 'tarjeta', 'transferencia'].map((m) => {
+              {['qr'].map((m) => {
                 const info = conciliacion[m] || { total_sistema: 0, cantidad: 0, sin_referencia: 0 };
                 return (
                   <div key={m} className="flex items-center justify-between text-xs border-b border-line/60 pb-1.5 last:border-0">
                     <div>
-                      <span className="font-bold uppercase text-wine">{m}</span>{' '}
+                      <span className="font-bold uppercase text-wine">QR / Banco</span>{' '}
                       <span className="text-muted">({info.cantidad} ops)</span>
                       {info.sin_referencia > 0 && (
                         <span className="ml-1 text-danger font-bold">· {info.sin_referencia} sin ref.</span>

@@ -9,11 +9,9 @@ use App\Http\Requests\ForzarCierreCajaRequest;
 use App\Http\Requests\ReabrirCajaRequest;
 use App\Models\AuditoriaCaja;
 use App\Models\Caja;
-use App\Models\Devolucion;
 use App\Models\MovimientoCaja;
 use App\Models\Pago;
 use App\Models\Usuario;
-use App\Models\Venta;
 use App\Services\ArqueoService;
 use App\Services\InformeAuditoriaSemanalService;
 use Carbon\Carbon;
@@ -28,15 +26,7 @@ class CajaController extends Controller
     {
         /** @var Usuario $usuario */
         $usuario = Auth::user();
-        $sucursal = $request->get('sucursal', ArqueoService::SUCURSAL_DEFAULT);
-        $caja = $arqueoService->obtenerCajaAbierta($sucursal);
-
-        $apartadosPendientes = Venta::with(['cliente', 'usuario', 'detalles.variante.producto'])
-            ->where('tipo_venta', 'apartado')
-            ->where('estado', 'completada')
-            ->where('estado_apartado', 'pendiente')
-            ->orderByDesc('fecha_venta')
-            ->get();
+        $caja = $arqueoService->obtenerCajaAbierta();
 
         if (!$caja) {
             return response()->json([
@@ -47,8 +37,6 @@ class CajaController extends Controller
                 'resumen' => $this->resumenVacio(),
                 'pagos' => [],
                 'movimientos' => [],
-                'devoluciones' => [],
-                'apartados_pendientes' => $apartadosPendientes,
             ], 200);
         }
 
@@ -60,7 +48,6 @@ class CajaController extends Controller
                 'caja' => null,
                 'otra_caja_abierta' => [
                     'id_caja' => $caja->id_caja,
-                    'sucursal' => $caja->sucursal,
                     'responsable' => $caja->usuarioApertura?->nombre_completo,
                     'fecha_apertura' => $caja->fecha_apertura,
                     'es_dia_anterior' => $esDiaAnterior,
@@ -69,8 +56,6 @@ class CajaController extends Controller
                 'resumen' => $this->resumenVacio(),
                 'pagos' => [],
                 'movimientos' => [],
-                'devoluciones' => [],
-                'apartados_pendientes' => $apartadosPendientes,
             ], 200);
         }
 
@@ -95,11 +80,6 @@ class CajaController extends Controller
             ->orderByDesc('fecha_movimiento')
             ->get();
 
-        $devoluciones = Devolucion::with(['ventaOriginal', 'ventaCambio', 'usuario', 'detalles.variante.producto'])
-            ->where('id_caja', $caja->id_caja)
-            ->orderByDesc('fecha_devolucion')
-            ->get();
-
         return response()->json([
             'success' => true,
             'caja' => $caja,
@@ -108,8 +88,6 @@ class CajaController extends Controller
             'resumen' => $resumen,
             'pagos' => $pagos,
             'movimientos' => $movimientos,
-            'devoluciones' => $devoluciones,
-            'apartados_pendientes' => $apartadosPendientes,
         ], 200);
     }
 
@@ -177,8 +155,7 @@ class CajaController extends Controller
         $datos = $request->validated();
         $caja = $arqueoService->abrirCaja(
             (int) Auth::id(),
-            (float) $datos['fondo_inicial'],
-            $datos['sucursal'] ?? ArqueoService::SUCURSAL_DEFAULT
+            (float) $datos['fondo_inicial']
         );
 
         return response()->json([
@@ -309,10 +286,9 @@ class CajaController extends Controller
         }
 
         $fecha = $request->get('fecha_inicio') ?: Carbon::now('America/La_Paz')->toDateString();
-        $sucursal = $request->get('sucursal', ArqueoService::SUCURSAL_DEFAULT);
         $esPreview = $request->boolean('preview');
 
-        $datos = $informeService->recopilarDatos((string) $fecha, $admin, (string) $sucursal);
+        $datos = $informeService->recopilarDatos((string) $fecha, $admin);
         $contenido = $informeService->construirPdf($datos)->output();
 
         // Registrar después de construir el documento para que esta entrada no aparezca dentro del informe
@@ -340,9 +316,8 @@ class CajaController extends Controller
         }
 
         $fecha = $request->get('fecha_inicio') ?: Carbon::now('America/La_Paz')->toDateString();
-        $sucursal = $request->get('sucursal', ArqueoService::SUCURSAL_DEFAULT);
 
-        $datos = $informeService->recopilarDatos((string) $fecha, $admin, (string) $sucursal);
+        $datos = $informeService->recopilarDatos((string) $fecha, $admin);
         $contenido = $informeService->construirExcelXlsx($datos);
 
         $informeService->registrarGeneracion($admin, $datos, 'Excel (.xlsx)');
@@ -386,13 +361,10 @@ class CajaController extends Controller
         return [
             'totales_por_metodo' => $ceros,
             'cobros_por_metodo' => $ceros,
-            'devoluciones_por_metodo' => $ceros,
             'desglose_efectivo' => [
                 'fondo_inicial' => 0.0,
                 'ventas_efectivo' => 0.0,
-                'abonos_efectivo' => 0.0,
                 'ingresos_efectivo' => 0.0,
-                'devoluciones_efectivo' => 0.0,
                 'egresos_efectivo' => 0.0,
                 'efectivo_esperado' => 0.0,
             ],
@@ -415,7 +387,6 @@ class CajaController extends Controller
             ],
             'conciliacion_digital' => [],
             'movimientos_count' => 0,
-            'devoluciones_count' => 0,
         ];
     }
 }

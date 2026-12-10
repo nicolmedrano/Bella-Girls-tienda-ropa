@@ -22,7 +22,7 @@ class VentaService
 
     /**
      * Registra una venta completa de forma atómica asociada a la caja abierta del día.
-     * Soporta pagos simples, pagos mixtos (hasta 2 métodos) y apartados con abono parcial.
+     * Soporta pagos simples y pagos mixtos (hasta 2 métodos).
      *
      * @param array $datos Datos validados de la venta
      * @param int $idUsuario ID del usuario autenticado
@@ -47,15 +47,7 @@ class VentaService
             $descuentoBs = $descuentoCalculado['monto_bs'];
             $totalFinal = round(max(0, $subtotalGeneral - $descuentoBs), 2, PHP_ROUND_HALF_UP);
 
-            $tipoVenta = $datos['tipo_venta'] ?? 'contado';
-
-            if ($tipoVenta === 'apartado' && empty($datos['id_cliente'])) {
-                throw ValidationException::withMessages([
-                    'id_cliente' => 'Para registrar un apartado debes seleccionar una clienta.',
-                ]);
-            }
-
-            $pagosNormalizados = $this->normalizarPagos($datos, $totalFinal, $tipoVenta);
+            $pagosNormalizados = $this->normalizarPagos($datos, $totalFinal);
             $montoPagadoHoy = round((float) array_sum(array_column($pagosNormalizados, 'monto')), 2, PHP_ROUND_HALF_UP);
             $cobroCalculado = $this->calcularYValidarCobro($datos, $pagosNormalizados, $montoPagadoHoy);
 
@@ -75,96 +67,16 @@ class VentaService
                 $descuentoCalculado['motivo'],
                 $totalFinal,
                 $cobroCalculado['monto_recibido'],
-                $cobroCalculado['cambio_devuelto'],
-                $montoPagadoHoy,
-                $tipoVenta
+                $cobroCalculado['cambio_devuelto']
             );
 
             $this->procesarDetallesEInventario($venta, $itemsValidados, $idUsuario);
 
-            $tipoPago = $tipoVenta === 'apartado' ? 'abono_apartado' : 'venta';
             foreach ($pagosNormalizados as $pagoItem) {
-                $this->registrarPago($venta, $caja, $pagoItem, $tipoPago);
+                $this->registrarPago($venta, $caja, $pagoItem);
             }
 
             return $venta;
-        });
-    }
-
-    /**
-     * Registra un abono posterior a un apartado existente, asignado a la caja abierta actual.
-     *
-     * @throws ValidationException
-     */
-    public function registrarAbonoApartado(Venta $venta, array $datos, int $idUsuario): Pago
-    {
-        return DB::transaction(function () use ($venta, $datos, $idUsuario) {
-            $caja = $this->arqueoService->validarCajaAbiertaParaOperar();
-
-            /** @var Venta $ventaBloqueada */
-            $ventaBloqueada = Venta::where('id_venta', $venta->id_venta)->lockForUpdate()->firstOrFail();
-
-            if ($ventaBloqueada->estado === 'anulada') {
-                throw ValidationException::withMessages([
-                    'venta' => 'No se puede abonar a una venta anulada.',
-                ]);
-            }
-
-            if ($ventaBloqueada->tipo_venta !== 'apartado') {
-                throw ValidationException::withMessages([
-                    'venta' => 'Esta venta no corresponde a un apartado.',
-                ]);
-            }
-
-            $saldoPendiente = round((float) $ventaBloqueada->total - (float) $ventaBloqueada->monto_pagado, 2);
-            if ($saldoPendiente <= 0 || $ventaBloqueada->estado_apartado === 'completado') {
-                throw ValidationException::withMessages([
-                    'monto' => 'Este apartado ya se encuentra pagado en su totalidad.',
-                ]);
-            }
-
-            $monto = round((float) $datos['monto'], 2);
-            if ($monto > $saldoPendiente) {
-                throw ValidationException::withMessages([
-                    'monto' => "El abono (Bs {$monto}) supera el saldo pendiente del apartado (Bs {$saldoPendiente}).",
-                ]);
-            }
-
-            $pago = $this->registrarPago(
-                $ventaBloqueada,
-                $caja,
-                [
-                    'metodo' => $datos['metodo_pago'],
-                    'monto' => $monto,
-                    'referencia' => $datos['referencia_pago'] ?? null,
-                ],
-                'abono_apartado'
-            );
-
-            $nuevoPagado = round((float) $ventaBloqueada->monto_pagado + $monto, 2);
-            $completado = $nuevoPagado >= round((float) $ventaBloqueada->total, 2);
-
-            $ventaBloqueada->update([
-                'monto_pagado' => $nuevoPagado,
-                'estado_apartado' => $completado ? 'completado' : 'pendiente',
-            ]);
-
-            $this->arqueoService->registrarAuditoria(
-                $idUsuario,
-                'abono_apartado',
-                "Abono a apartado #{$ventaBloqueada->numero_factura} por Bs " . number_format($monto, 2, ',', '.') . " ({$datos['metodo_pago']})",
-                $caja->id_caja,
-                $ventaBloqueada->id_venta,
-                null,
-                [
-                    'id_pago' => $pago->id_pago,
-                    'monto' => $monto,
-                    'nuevo_pagado' => $nuevoPagado,
-                    'estado_apartado' => $completado ? 'completado' : 'pendiente',
-                ]
-            );
-
-            return $pago;
         });
     }
 
@@ -236,13 +148,13 @@ class VentaService
     }
 
     /**
-     * Normaliza pagos simples y mixtos y valida los montos según contado o apartado.
+     * Normaliza pagos simples y mixtos y valida que cubran el total de la venta.
      *
      * @return array<int, array{metodo: string, monto: float, referencia: ?string}>
      *
      * @throws ValidationException
      */
-    private function normalizarPagos(array $datos, float $totalFinal, string $tipoVenta): array
+    private function normalizarPagos(array $datos, float $totalFinal): array
     {
         $pagos = [];
 
@@ -261,14 +173,10 @@ class VentaService
                 ];
             }
         } elseif (!empty($datos['metodo_pago'])) {
-            $monto = $tipoVenta === 'apartado'
-                ? round((float) ($datos['abono_inicial'] ?? 0), 2)
-                : $totalFinal;
-
-            if ($monto > 0) {
+            if ($totalFinal > 0) {
                 $pagos[] = [
                     'metodo' => $datos['metodo_pago'],
-                    'monto' => $monto,
+                    'monto' => $totalFinal,
                     'referencia' => isset($datos['referencia_pago']) && trim((string) $datos['referencia_pago']) !== ''
                         ? trim((string) $datos['referencia_pago'])
                         : null,
@@ -278,24 +186,16 @@ class VentaService
 
         $sumaPagos = round(array_sum(array_column($pagos, 'monto')), 2);
 
-        if ($tipoVenta === 'contado') {
-            if (empty($pagos)) {
-                throw ValidationException::withMessages([
-                    'pagos' => 'Debe registrar el pago de la venta.',
-                ]);
-            }
+        if (empty($pagos)) {
+            throw ValidationException::withMessages([
+                'pagos' => 'Debe registrar el pago de la venta.',
+            ]);
+        }
 
-            if (abs($sumaPagos - $totalFinal) >= 0.01) {
-                throw ValidationException::withMessages([
-                    'pagos' => "La suma de los pagos (Bs {$sumaPagos}) debe coincidir con el total de la venta (Bs {$totalFinal}).",
-                ]);
-            }
-        } elseif ($tipoVenta === 'apartado') {
-            if ($sumaPagos > $totalFinal) {
-                throw ValidationException::withMessages([
-                    'pagos' => "El abono inicial (Bs {$sumaPagos}) no puede superar el total de la venta (Bs {$totalFinal}).",
-                ]);
-            }
+        if (abs($sumaPagos - $totalFinal) >= 0.01) {
+            throw ValidationException::withMessages([
+                'pagos' => "La suma de los pagos (Bs {$sumaPagos}) debe coincidir con el total de la venta (Bs {$totalFinal}).",
+            ]);
         }
 
         return $pagos;
@@ -505,15 +405,8 @@ class VentaService
         ?string $motivoDescuento,
         float $total,
         float $montoRecibido,
-        float $cambioDevuelto,
-        float $montoPagado,
-        string $tipoVenta
+        float $cambioDevuelto
     ): Venta {
-        $estadoApartado = null;
-        if ($tipoVenta === 'apartado') {
-            $estadoApartado = $montoPagado >= $total ? 'completado' : 'pendiente';
-        }
-
         return Venta::forceCreate([
             'id_venta' => $idVenta,
             'numero_factura' => $numeroFactura,
@@ -529,10 +422,7 @@ class VentaService
             'total' => $total,
             'monto_recibido' => $montoRecibido,
             'cambio_devuelto' => $cambioDevuelto,
-            'monto_pagado' => $montoPagado,
             'estado' => 'completada',
-            'tipo_venta' => $tipoVenta,
-            'estado_apartado' => $estadoApartado,
         ]);
     }
 
@@ -560,13 +450,13 @@ class VentaService
         }
     }
 
-    private function registrarPago(Venta $venta, Caja $caja, array $pagoItem, string $tipoPago): Pago
+    private function registrarPago(Venta $venta, Caja $caja, array $pagoItem): Pago
     {
         $metodo = $pagoItem['metodo'];
         $refRaw = $pagoItem['referencia'] ?? null;
         $referencia = is_scalar($refRaw) ? trim((string) $refRaw) : '';
         $referencia = $referencia !== '' ? mb_substr($referencia, 0, 100) : null;
-        $verificado = !in_array($metodo, ['qr', 'transferencia'], true) || $referencia !== null;
+        $verificado = $metodo !== 'qr' || $referencia !== null;
 
         return Pago::create([
             'id_venta' => $venta->id_venta,
@@ -576,7 +466,6 @@ class VentaService
             'referencia' => $referencia,
             'verificado' => $verificado,
             'estado' => 'completado',
-            'tipo_pago' => $tipoPago,
             'fecha_pago' => now(),
         ]);
     }

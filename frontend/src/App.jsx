@@ -90,7 +90,7 @@ export default function App() {
               <Route path="clientes" element={<ClientesPage />} />
               <Route path="clientes/:id" element={<ClienteDetallePage />} />
 
-              {/* Ventas y POS */}
+              {/* Ventas y Nueva Venta */}
               <Route path="ventas/pos" element={<PosPage />} />
               <Route path="ventas" element={<VentasHistorialPage />} />
 

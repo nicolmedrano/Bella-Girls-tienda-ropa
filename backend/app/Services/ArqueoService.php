@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\AuditoriaCaja;
 use App\Models\Caja;
 use App\Models\DetalleVenta;
-use App\Models\Devolucion;
 use App\Models\MovimientoCaja;
 use App\Models\Pago;
 use App\Models\Usuario;
@@ -19,7 +18,9 @@ class ArqueoService
 {
     public const SUCURSAL_DEFAULT = 'Casa Matriz';
 
-    public const METODOS = ['efectivo', 'qr', 'tarjeta', 'transferencia'];
+    public const METODOS = ['efectivo', 'qr'];
+
+    public const METODOS_HISTORICOS = ['efectivo', 'qr', 'tarjeta', 'transferencia'];
 
     public const DENOMINACIONES = [
         '200' => 200.00,
@@ -36,12 +37,11 @@ class ArqueoService
     ];
 
     /**
-     * Obtiene la caja actualmente abierta (o reabierta) para la sucursal.
+     * Obtiene la caja actualmente abierta (o reabierta).
      */
-    public function obtenerCajaAbierta(string $sucursal = self::SUCURSAL_DEFAULT): ?Caja
+    public function obtenerCajaAbierta(): ?Caja
     {
         return Caja::with(['usuarioApertura', 'usuarioCierre', 'usuarioReapertura'])
-            ->where('sucursal', $sucursal)
             ->whereIn('estado', ['abierta', 'reabierta'])
             ->orderByDesc('fecha_apertura')
             ->first();
@@ -52,9 +52,9 @@ class ArqueoService
      *
      * @throws ValidationException
      */
-    public function validarCajaAbiertaParaOperar(string $sucursal = self::SUCURSAL_DEFAULT): Caja
+    public function validarCajaAbiertaParaOperar(): Caja
     {
-        $caja = $this->obtenerCajaAbierta($sucursal);
+        $caja = $this->obtenerCajaAbierta();
 
         if (!$caja) {
             throw ValidationException::withMessages([
@@ -93,11 +93,10 @@ class ArqueoService
      *
      * @throws ValidationException
      */
-    public function abrirCaja(int $idUsuario, float $fondoInicial, string $sucursal = self::SUCURSAL_DEFAULT): Caja
+    public function abrirCaja(int $idUsuario, float $fondoInicial): Caja
     {
-        return DB::transaction(function () use ($idUsuario, $fondoInicial, $sucursal) {
-            $cajaExistente = Caja::where('sucursal', $sucursal)
-                ->whereIn('estado', ['abierta', 'reabierta'])
+        return DB::transaction(function () use ($idUsuario, $fondoInicial) {
+            $cajaExistente = Caja::whereIn('estado', ['abierta', 'reabierta'])
                 ->lockForUpdate()
                 ->first();
 
@@ -111,12 +110,12 @@ class ArqueoService
                 }
 
                 throw ValidationException::withMessages([
-                    'caja' => "Ya existe una caja abierta en {$sucursal}. Solo puede haber una caja abierta por sucursal.",
+                    'caja' => 'Ya existe una caja abierta. Solo puede haber una caja abierta a la vez.',
                 ]);
             }
 
             $caja = Caja::create([
-                'sucursal' => $sucursal,
+                'sucursal' => self::SUCURSAL_DEFAULT,
                 'id_usuario_apertura' => $idUsuario,
                 'fecha_jornada' => now()->toDateString(),
                 'fecha_apertura' => now(),
@@ -127,12 +126,11 @@ class ArqueoService
             $this->registrarAuditoria(
                 $idUsuario,
                 'apertura',
-                "Apertura de caja en {$sucursal} con fondo inicial de " . $this->formatearMoneda($fondoInicial),
+                'Apertura de caja con fondo inicial de ' . $this->formatearMoneda($fondoInicial),
                 $caja->id_caja,
                 null,
                 null,
                 [
-                    'sucursal' => $sucursal,
                     'fondo_inicial' => (float) $caja->fondo_inicial,
                     'fecha_jornada' => $caja->fecha_jornada->toDateString(),
                 ]
@@ -158,11 +156,6 @@ class ArqueoService
             ->orderByDesc('fecha_movimiento')
             ->get();
 
-        $devoluciones = Devolucion::with(['ventaOriginal', 'ventaCambio', 'usuario', 'detalles.variante.producto'])
-            ->where('id_caja', $caja->id_caja)
-            ->orderByDesc('fecha_devolucion')
-            ->get();
-
         $ventasJornada = Venta::with(['usuario', 'pagos'])
             ->where('id_caja', $caja->id_caja)
             ->get();
@@ -170,40 +163,29 @@ class ArqueoService
         $ventasCompletadas = $ventasJornada->where('estado', 'completada');
         $ventasAnuladas = $ventasJornada->where('estado', 'anulada');
 
-        // Cobros brutos por método (ventas al contado + abonos de apartados + diferencia de cambios)
+        // Cobros por método (base: efectivo y qr; históricos tarjeta/transferencia solo si existen en esa jornada)
         $cobrosPorMetodo = array_fill_keys(self::METODOS, 0.0);
         $ventasEfectivo = 0.0;
-        $abonosEfectivo = 0.0;
 
         foreach ($pagosActivos as $pago) {
             $metodo = $pago->metodo;
             $monto = (float) $pago->monto;
 
-            if (isset($cobrosPorMetodo[$metodo])) {
+            if (in_array($metodo, self::METODOS_HISTORICOS, true)) {
+                if (!isset($cobrosPorMetodo[$metodo])) {
+                    $cobrosPorMetodo[$metodo] = 0.0;
+                }
                 $cobrosPorMetodo[$metodo] += $monto;
             }
 
             if ($metodo === 'efectivo') {
-                if ($pago->tipo_pago === 'abono_apartado') {
-                    $abonosEfectivo += $monto;
-                } else {
-                    $ventasEfectivo += $monto;
-                }
-            }
-        }
-
-        // Devoluciones por método de reembolso
-        $devolucionesPorMetodo = array_fill_keys(self::METODOS, 0.0);
-        foreach ($devoluciones as $dev) {
-            $m = $dev->metodo_reembolso;
-            if (isset($devolucionesPorMetodo[$m])) {
-                $devolucionesPorMetodo[$m] += (float) $dev->monto_devuelto;
+                $ventasEfectivo += $monto;
             }
         }
 
         // Ingresos y egresos de caja
-        $ingresosPorMetodo = array_fill_keys(self::METODOS, 0.0);
-        $egresosPorMetodo = array_fill_keys(self::METODOS, 0.0);
+        $ingresosPorMetodo = array_fill_keys(self::METODOS_HISTORICOS, 0.0);
+        $egresosPorMetodo = array_fill_keys(self::METODOS_HISTORICOS, 0.0);
         foreach ($movimientos as $mov) {
             $m = $mov->metodo;
             if ($mov->tipo === 'ingreso' && isset($ingresosPorMetodo[$m])) {
@@ -213,25 +195,22 @@ class ArqueoService
             }
         }
 
-        // Totales netos por método para las tarjetas (arrancan en 0.00 al abrir)
+        // Totales por método para las tarjetas (arrancan en 0.00 al abrir)
         $totalesPorMetodo = [];
-        foreach (self::METODOS as $metodo) {
-            $totalesPorMetodo[$metodo] = round($cobrosPorMetodo[$metodo] - $devolucionesPorMetodo[$metodo], 2);
+        foreach ($cobrosPorMetodo as $metodo => $montoCobrado) {
+            $totalesPorMetodo[$metodo] = round($montoCobrado, 2);
         }
 
         $fondoInicial = (float) $caja->fondo_inicial;
         $ingresosEfectivo = round($ingresosPorMetodo['efectivo'], 2);
         $egresosEfectivo = round($egresosPorMetodo['efectivo'], 2);
-        $devolucionesEfectivo = round($devolucionesPorMetodo['efectivo'], 2);
 
         // Fórmula oficial del cierre:
-        // Efectivo esperado = fondo inicial + ventas en efectivo + abonos en efectivo + ingresos − devoluciones en efectivo − egresos
+        // Efectivo esperado = fondo inicial + ventas en efectivo + ingresos − egresos
         $efectivoEsperado = round(
             $fondoInicial
             + $ventasEfectivo
-            + $abonosEfectivo
             + $ingresosEfectivo
-            - $devolucionesEfectivo
             - $egresosEfectivo,
             2
         );
@@ -319,24 +298,31 @@ class ArqueoService
             $categoriasTop = array_slice($categoriasMap, 0, 5);
         }
 
-        // Pagos pendientes de verificar (QR / transferencia sin referencia o marcados no verificados)
+        // Pagos pendientes de verificar (QR sin referencia o marcado no verificado)
         $pagosSinVerificar = $pagosActivos
             ->filter(function (Pago $p) {
-                if (!in_array($p->metodo, ['qr', 'transferencia'], true)) {
+                if ($p->metodo !== 'qr') {
                     return false;
                 }
                 return !$p->verificado || empty(trim((string) $p->referencia));
             })
             ->values();
 
-        // Conciliación digital
+        // Conciliación digital (QR / Banco; incluye métodos históricos solo si la jornada pasada tiene registros)
+        $metodosDigitales = ['qr'];
+        foreach (['tarjeta', 'transferencia'] as $legacyMetodo) {
+            if ($pagosActivos->where('metodo', $legacyMetodo)->isNotEmpty()) {
+                $metodosDigitales[] = $legacyMetodo;
+            }
+        }
+
         $conciliacionDigital = [];
-        foreach (['qr', 'tarjeta', 'transferencia'] as $metodoDigital) {
+        foreach ($metodosDigitales as $metodoDigital) {
             $items = $pagosActivos->where('metodo', $metodoDigital)->values();
             $conciliacionDigital[$metodoDigital] = [
                 'metodo' => $metodoDigital,
                 'cantidad' => $items->count(),
-                'total_sistema' => round((float) $items->sum('monto') - $devolucionesPorMetodo[$metodoDigital], 2),
+                'total_sistema' => round((float) $items->sum('monto'), 2),
                 'con_referencia' => $items->filter(fn (Pago $p) => !empty(trim((string) $p->referencia)))->count(),
                 'sin_referencia' => $items->filter(fn (Pago $p) => empty(trim((string) $p->referencia)))->count(),
                 'verificados' => $items->where('verificado', true)->count(),
@@ -346,13 +332,10 @@ class ArqueoService
         return [
             'totales_por_metodo' => $totalesPorMetodo,
             'cobros_por_metodo' => array_map(fn ($v) => round($v, 2), $cobrosPorMetodo),
-            'devoluciones_por_metodo' => array_map(fn ($v) => round($v, 2), $devolucionesPorMetodo),
             'desglose_efectivo' => [
                 'fondo_inicial' => round($fondoInicial, 2),
                 'ventas_efectivo' => round($ventasEfectivo, 2),
-                'abonos_efectivo' => round($abonosEfectivo, 2),
                 'ingresos_efectivo' => $ingresosEfectivo,
-                'devoluciones_efectivo' => $devolucionesEfectivo,
                 'egresos_efectivo' => $egresosEfectivo,
                 'efectivo_esperado' => $efectivoEsperado,
             ],
@@ -378,7 +361,6 @@ class ArqueoService
             ],
             'conciliacion_digital' => $conciliacionDigital,
             'movimientos_count' => $movimientos->count(),
-            'devoluciones_count' => $devoluciones->count(),
         ];
     }
 
@@ -526,15 +508,14 @@ class ArqueoService
                 ]);
             }
 
-            $otraAbierta = Caja::where('sucursal', $cajaBloqueada->sucursal)
-                ->where('id_caja', '!=', $cajaBloqueada->id_caja)
+            $otraAbierta = Caja::where('id_caja', '!=', $cajaBloqueada->id_caja)
                 ->whereIn('estado', ['abierta', 'reabierta'])
                 ->lockForUpdate()
                 ->first();
 
             if ($otraAbierta) {
                 throw ValidationException::withMessages([
-                    'caja' => 'Ya existe otra caja abierta en la sucursal. Ciérrala antes de reabrir una jornada anterior.',
+                    'caja' => 'Ya existe otra caja abierta. Ciérrala antes de reabrir una jornada anterior.',
                 ]);
             }
 
@@ -576,7 +557,7 @@ class ArqueoService
     public function registrarMovimiento(int $idUsuario, array $datos): MovimientoCaja
     {
         return DB::transaction(function () use ($idUsuario, $datos) {
-            $caja = $this->validarCajaAbiertaParaOperar($datos['sucursal'] ?? self::SUCURSAL_DEFAULT);
+            $caja = $this->validarCajaAbiertaParaOperar();
 
             $movimiento = MovimientoCaja::create([
                 'id_caja' => $caja->id_caja,
@@ -611,7 +592,7 @@ class ArqueoService
     }
 
     /**
-     * Marca un pago QR/transferencia como verificado manualmente (opcionalmente actualizando su referencia).
+     * Marca un pago QR como verificado manualmente (opcionalmente actualizando su referencia).
      *
      * @throws ValidationException
      */
@@ -671,11 +652,6 @@ class ArqueoService
             ->orderBy('fecha_movimiento')
             ->get();
 
-        $devoluciones = Devolucion::with(['ventaOriginal', 'ventaCambio', 'usuario', 'detalles.variante.producto'])
-            ->where('id_caja', $caja->id_caja)
-            ->orderBy('fecha_devolucion')
-            ->get();
-
         $anulaciones = Venta::with(['cliente', 'usuario', 'usuarioAnulacion'])
             ->where('id_caja', $caja->id_caja)
             ->where('estado', 'anulada')
@@ -687,7 +663,6 @@ class ArqueoService
             'resumen' => $resumen,
             'pagos' => $pagos,
             'movimientos' => $movimientos,
-            'devoluciones' => $devoluciones,
             'anulaciones' => $anulaciones,
             'denominacionesOrden' => self::DENOMINACIONES,
         ])->setPaper('letter', 'portrait');

@@ -23,10 +23,7 @@ class Venta extends Model
         'total',
         'monto_recibido',
         'cambio_devuelto',
-        'monto_pagado',
         'estado',
-        'tipo_venta',
-        'estado_apartado',
         'motivo_anulacion',
         'id_usuario_anulacion',
         'fecha_anulacion',
@@ -39,7 +36,6 @@ class Venta extends Model
         'total' => 'decimal:2',
         'monto_recibido' => 'decimal:2',
         'cambio_devuelto' => 'decimal:2',
-        'monto_pagado' => 'decimal:2',
         'fecha_venta' => 'datetime',
         'fecha_anulacion' => 'datetime',
     ];
@@ -58,14 +54,6 @@ class Venta extends Model
     public function usuarioAnulacion()
     {
         return $this->belongsTo(Usuario::class, 'id_usuario_anulacion', 'id_usuario');
-    }
-
-    /**
-     * Devoluciones asociadas a esta venta original
-     */
-    public function devoluciones()
-    {
-        return $this->hasMany(Devolucion::class, 'id_venta_original', 'id_venta');
     }
 
     /**

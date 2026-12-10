@@ -76,12 +76,18 @@ export default function VentasHistorialPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <p className="text-xs font-semibold text-muted mb-0.5">
+            <Link to="/ventas/pos" className="text-primary hover:underline">
+              Venta
+            </Link>{' '}
+            / Historial de Pedidos
+          </p>
           <h1 className="font-serif text-2xl font-bold text-wine">Historial de Ventas y Pedidos</h1>
           <p className="text-sm text-muted">Consulta comprobantes emitidos, imprime tickets o anula ventas.</p>
         </div>
         <Link to="/ventas/pos" className="btn-boutique">
           <Plus className="w-4 h-4" />
-          Nueva Venta POS
+          Nueva Venta
         </Link>
       </div>
 
@@ -213,11 +219,6 @@ export default function VentasHistorialPage() {
                     <tr key={v.id_venta} className="hover:bg-peach-light/30 transition">
                       <td className="px-4 py-3.5 font-mono font-bold text-wine">
                         #{v.numero_factura}
-                        {v.tipo_venta === 'apartado' && (
-                          <span className="block text-[10px] font-sans uppercase text-primary">
-                            Apartado ({v.estado_apartado})
-                          </span>
-                        )}
                       </td>
                       <td className="px-4 py-3.5 text-xs text-muted">
                         {formatDate(v.fecha_venta, true)}
