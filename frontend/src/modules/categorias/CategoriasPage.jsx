@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -277,6 +278,12 @@ export default function CategoriasPage() {
       {/* Header módulo */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <p className="text-xs font-semibold text-muted mb-0.5">
+            <Link to="/productos" className="text-primary hover:underline">
+              Catálogo
+            </Link>{' '}
+            / Categorías
+          </p>
           <h1 className="font-serif text-2xl font-bold text-wine">Categorías de Prendas</h1>
           <p className="text-sm text-muted">Administra las familias del catálogo y su orden.</p>
         </div>

@@ -81,8 +81,9 @@ export default function ProductoDetallePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <p className="text-xs font-semibold text-muted">
+            Catálogo /{' '}
             <Link to="/productos" className="text-primary hover:underline">
-              Catálogo
+              Productos
             </Link>{' '}
             / {producto.nombre}
           </p>

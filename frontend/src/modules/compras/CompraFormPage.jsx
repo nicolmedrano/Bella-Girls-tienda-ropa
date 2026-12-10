@@ -260,7 +260,7 @@ export default function CompraFormPage() {
         </Link>
         <p className="text-xs font-semibold text-muted mb-0.5">
           <Link to="/proveedores" className="text-primary hover:underline">
-            Proveedores
+            Abastecimiento
           </Link>{' '}
           /{' '}
           <Link to="/proveedores/compras" className="text-primary hover:underline">

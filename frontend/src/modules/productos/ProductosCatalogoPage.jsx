@@ -132,7 +132,8 @@ export default function ProductosCatalogoPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-wine">Catálogo</h1>
+          <p className="text-xs font-semibold text-muted mb-0.5">Catálogo / Productos</p>
+          <h1 className="font-serif text-2xl font-bold text-wine">Productos</h1>
           <p className="text-sm text-muted">Explora tus productos activos, precios y existencias.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">

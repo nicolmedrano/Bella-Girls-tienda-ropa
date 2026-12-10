@@ -119,6 +119,7 @@ export default function ProveedoresPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <p className="text-xs font-semibold text-muted mb-0.5">Abastecimiento / Proveedores</p>
           <h1 className="font-serif text-2xl font-bold text-wine">Proveedores</h1>
           <p className="text-sm text-muted">Gestión de proveedores, marcas y distribuidores de mercadería.</p>
         </div>

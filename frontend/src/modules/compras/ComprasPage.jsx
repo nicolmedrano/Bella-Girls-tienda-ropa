@@ -102,7 +102,7 @@ export default function ComprasPage() {
         <div>
           <p className="text-xs font-semibold text-muted mb-0.5">
             <Link to="/proveedores" className="text-primary hover:underline">
-              Proveedores
+              Abastecimiento
             </Link>{' '}
             / Compras
           </p>

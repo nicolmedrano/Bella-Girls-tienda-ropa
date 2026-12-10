@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -11,8 +11,10 @@ import {
   Menu,
   RefreshCw,
   Search,
+  Shirt,
   ShoppingBag,
   ShoppingCart,
+  Store,
   Tag,
   Truck,
   UserCog,
@@ -25,116 +27,125 @@ import NotificacionesBell from '../components/NotificacionesBell';
 const SIDEBAR_STORAGE_KEY = 'bg-sidebar';
 
 function SidebarAcordeon({
+  id,
   titulo,
   icono: IconoPadre,
-  to,
   abierto,
   activo,
-  activoDirecto = false,
-  onAbrir,
-  onToggle,
   colapsadoDesktop,
+  flotanteAbierto,
+  onToggle,
+  onAbrirFlotante,
+  onProgramarCierreFlotante,
+  onCancelarCierreFlotante,
+  onCerrarFlotante,
   onNavegar,
   items,
 }) {
-  const claseContenedor = `w-[calc(100%-1.5rem)] flex items-center justify-between mx-3 my-1 rounded-xl text-[15px] font-semibold transition-all duration-200 border-l-[3px] ${
-    activoDirecto
-      ? 'bg-grad-accent text-white border-primary shadow-md'
-      : activo
-        ? colapsadoDesktop && !to
-          ? 'lg:bg-grad-accent lg:text-white lg:border-primary lg:shadow-md bg-white/65 text-wine border-primary'
-          : 'bg-white/65 text-wine border-primary'
-        : 'text-wine border-transparent hover:bg-white/50 hover:border-primary'
+  const triggerRef = useRef(null);
+  const panelId = `sidebar-grupo-${id}`;
+  const popoverId = `sidebar-popover-${id}`;
+
+  const claseContenedor = `w-[calc(100%-1.5rem)] flex items-center justify-between mx-3 my-1 rounded-xl text-[15px] font-semibold transition-all duration-200 border-l-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+    activo
+      ? colapsadoDesktop
+        ? 'lg:bg-grad-accent lg:text-white lg:border-primary lg:shadow-md bg-white/65 text-wine border-primary'
+        : 'bg-white/65 text-wine border-primary'
+      : 'text-wine border-transparent hover:bg-white/50 hover:border-primary'
   } ${colapsadoDesktop ? 'lg:w-[calc(100%-1.25rem)] lg:justify-center lg:mx-2.5' : ''}`;
 
-  return (
-    <div>
-      {to ? (
-        <div className={claseContenedor}>
-          <NavLink
-            to={to}
-            title={titulo}
-            onClick={() => {
-              onAbrir?.();
-              onNavegar?.();
-            }}
-            className={`flex-1 flex items-center gap-3 px-3.5 py-2.5 min-w-0 ${
-              colapsadoDesktop ? 'lg:justify-center lg:px-0' : ''
-            }`}
-          >
-            <IconoPadre size={20} className="shrink-0" />
-            <span className={colapsadoDesktop ? 'lg:hidden truncate' : 'truncate'}>{titulo}</span>
-          </NavLink>
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={abierto}
-            aria-label={abierto ? `Contraer submenú de ${titulo}` : `Expandir submenú de ${titulo}`}
-            title={abierto ? `Contraer ${titulo}` : `Expandir ${titulo}`}
-            className={`px-2.5 py-2.5 rounded-r-xl transition ${
-              activoDirecto ? 'text-white/90 hover:text-white' : 'text-wine/80 hover:text-primary'
-            } ${colapsadoDesktop ? 'lg:hidden' : ''}`}
-          >
-            <ChevronDown
-              size={16}
-              className={`shrink-0 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={abierto}
-          title={titulo}
-          className={`${claseContenedor} gap-3 px-3.5 py-2.5 ${
-            colapsadoDesktop ? 'lg:px-0' : ''
-          }`}
-        >
-          <span className="flex items-center gap-3 min-w-0">
-            <IconoPadre size={20} className="shrink-0" />
-            <span className={colapsadoDesktop ? 'lg:hidden truncate' : 'truncate'}>{titulo}</span>
-          </span>
-          <ChevronDown
-            size={16}
-            className={`shrink-0 transition-transform duration-200 ${abierto ? 'rotate-180' : ''} ${
-              colapsadoDesktop ? 'lg:hidden' : ''
-            }`}
-          />
-        </button>
-      )}
+  const abrirDesdeTrigger = () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    onAbrirFlotante?.({ id, titulo, items, rect });
+  };
 
-      {abierto && (
-        <div
-          className={
-            colapsadoDesktop
-              ? 'lg:mx-2.5 lg:my-1 lg:py-1 lg:rounded-xl lg:bg-white/40 lg:flex lg:flex-col lg:items-center lg:gap-1 lg:pl-0 lg:border-l-0 ml-6 mr-3 pl-2.5 border-l-2 border-primary-soft/50 space-y-1 my-1'
-              : 'ml-6 mr-3 pl-2.5 border-l-2 border-primary-soft/50 space-y-1 my-1'
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => {
+        if (colapsadoDesktop && window.innerWidth >= 1024) {
+          onCancelarCierreFlotante?.();
+          abrirDesdeTrigger();
+        }
+      }}
+      onMouseLeave={() => {
+        if (colapsadoDesktop && window.innerWidth >= 1024) {
+          onProgramarCierreFlotante?.();
+        }
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => {
+          if (colapsadoDesktop && window.innerWidth >= 1024) {
+            if (flotanteAbierto) {
+              onCerrarFlotante?.();
+            } else {
+              abrirDesdeTrigger();
+            }
+          } else {
+            onToggle?.();
           }
-        >
-          {items.map((item) => {
-            const IconoHijo = item.icono;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                title={item.title || item.label}
-                onClick={onNavegar}
-                className={({ isActive }) => {
-                  const marcado = item.activo !== undefined ? item.activo : isActive;
-                  return `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
-                    marcado ? 'bg-grad-accent text-white shadow-sm' : 'text-wine hover:bg-white/55'
-                  } ${colapsadoDesktop ? 'lg:justify-center lg:px-0 lg:w-10 lg:h-9' : ''}`;
-                }}
-              >
-                <IconoHijo size={17} className="shrink-0" />
-                <span className={colapsadoDesktop ? 'lg:hidden' : ''}>{item.label}</span>
-              </NavLink>
-            );
-          })}
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && flotanteAbierto) {
+            e.preventDefault();
+            onCerrarFlotante?.();
+          }
+        }}
+        aria-expanded={colapsadoDesktop ? flotanteAbierto : abierto}
+        aria-controls={colapsadoDesktop ? popoverId : panelId}
+        aria-haspopup={colapsadoDesktop ? 'menu' : undefined}
+        title={titulo}
+        className={`${claseContenedor} gap-3 px-3.5 py-2.5 ${colapsadoDesktop ? 'lg:px-0' : ''}`}
+      >
+        <span className="flex items-center gap-3 min-w-0">
+          <IconoPadre size={20} className="shrink-0" />
+          <span className={colapsadoDesktop ? 'lg:hidden truncate' : 'truncate'}>{titulo}</span>
+        </span>
+        <ChevronDown
+          size={16}
+          className={`shrink-0 transition-transform duration-200 ${abierto ? 'rotate-180' : ''} ${
+            colapsadoDesktop ? 'lg:hidden' : ''
+          }`}
+        />
+      </button>
+
+      <div
+        id={panelId}
+        className={`${colapsadoDesktop ? 'lg:hidden ' : ''}grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+          abierto ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+        }`}
+      >
+          <div className="overflow-hidden">
+            <div className="ml-6 mr-3 pl-2.5 border-l-2 border-primary-soft/50 space-y-1 my-1">
+              {items.map((item) => {
+                const IconoHijo = item.icono;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    tabIndex={abierto ? 0 : -1}
+                    title={item.title || item.label}
+                    onClick={onNavegar}
+                    className={({ isActive }) => {
+                      const marcado = item.activo !== undefined ? item.activo : isActive;
+                      return `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                        marcado ? 'bg-grad-accent text-white shadow-sm' : 'text-wine hover:bg-white/55'
+                      }`;
+                    }}
+                  >
+                    <IconoHijo size={17} className="shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      )}
     </div>
   );
 }
@@ -144,39 +155,231 @@ export default function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const estaEnNuevaVenta = location.pathname.startsWith('/ventas/pos');
+  const estaEnHistorialVentas = location.pathname === '/ventas';
+  const estaEnArqueo = location.pathname.startsWith('/pagos');
+  const estaEnVenta = estaEnNuevaVenta || estaEnHistorialVentas || estaEnArqueo;
+
   const estaEnInventario =
     location.pathname.startsWith('/inventario') ||
     location.pathname.startsWith('/productos/inventario');
   const estaEnCatalogo =
     location.pathname.startsWith('/productos') && !estaEnInventario;
-  const estaEnProductos = estaEnCatalogo || estaEnInventario;
+  const estaEnCategorias = location.pathname.startsWith('/categorias');
+  const estaEnCatalogoGrupo = estaEnCatalogo || estaEnCategorias || estaEnInventario;
 
   const estaEnCompras =
     location.pathname.startsWith('/proveedores/compras') ||
     location.pathname.startsWith('/compras');
   const estaEnProveedoresDirecto =
     location.pathname.startsWith('/proveedores') && !estaEnCompras;
-  const estaEnProveedores = estaEnProveedoresDirecto || estaEnCompras;
+  const estaEnAbastecimiento = estaEnProveedoresDirecto || estaEnCompras;
+
+  const grupoActivoId = estaEnVenta
+    ? 'venta'
+    : estaEnCatalogoGrupo
+      ? 'catalogo'
+      : estaEnAbastecimiento
+        ? 'abastecimiento'
+        : null;
+
+  useEffect(() => {
+    const p = location.pathname;
+    let tituloSeccion = 'Boutique & Gestión';
+    if (p.startsWith('/ventas/pos')) tituloSeccion = 'Nueva Venta';
+    else if (p === '/ventas') tituloSeccion = 'Historial de Pedidos';
+    else if (p.startsWith('/dashboard')) tituloSeccion = 'Panel Principal';
+    else if (p.startsWith('/clientes')) tituloSeccion = 'Clientes';
+    else if (p.startsWith('/productos/inventario') || p.startsWith('/inventario')) tituloSeccion = 'Inventario';
+    else if (p.startsWith('/productos')) tituloSeccion = 'Productos';
+    else if (p.startsWith('/pagos')) tituloSeccion = 'Arqueo Diario';
+    else if (p.startsWith('/categorias')) tituloSeccion = 'Categorías';
+    else if (p.startsWith('/proveedores/compras') || p.startsWith('/compras')) tituloSeccion = 'Compras';
+    else if (p.startsWith('/proveedores')) tituloSeccion = 'Proveedores';
+    else if (p.startsWith('/usuarios')) tituloSeccion = 'Usuarios y Roles';
+    else if (p.startsWith('/notificaciones')) tituloSeccion = 'Notificaciones';
+    document.title = `Bella Girls — ${tituloSeccion}`;
+  }, [location.pathname]);
 
   const [colapsadoDesktop, setColapsadoDesktop] = useState(() => {
     return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'collapsed';
   });
   const [abiertoMovil, setAbiertoMovil] = useState(false);
-  const [productosAbierto, setProductosAbierto] = useState(estaEnProductos);
-  const [proveedoresAbierto, setProveedoresAbierto] = useState(estaEnProveedores);
+  const [grupoManualAbierto, setGrupoManualAbierto] = useState(null);
+  const [activoColapsado, setActivoColapsado] = useState(false);
+  const [menuFlotante, setMenuFlotante] = useState(null);
+  const cierreFlotanteTimer = useRef(null);
   const [busqueda, setBusqueda] = useState('');
 
   useEffect(() => {
-    if (estaEnProductos) {
-      setProductosAbierto(true);
-    }
-  }, [estaEnProductos]);
+    setGrupoManualAbierto(null);
+    setActivoColapsado(false);
+    setMenuFlotante(null);
+  }, [location.pathname]);
 
   useEffect(() => {
-    if (estaEnProveedores) {
-      setProveedoresAbierto(true);
+    const manejarEscape = (e) => {
+      if (e.key === 'Escape') {
+        setMenuFlotante(null);
+      }
+    };
+    const manejarClickFuera = (e) => {
+      if (menuFlotante && !e.target.closest('[data-sidebar-flotante]') && !e.target.closest('aside')) {
+        setMenuFlotante(null);
+      }
+    };
+    window.addEventListener('keydown', manejarEscape);
+    window.addEventListener('pointerdown', manejarClickFuera);
+    return () => {
+      window.removeEventListener('keydown', manejarEscape);
+      window.removeEventListener('pointerdown', manejarClickFuera);
+    };
+  }, [menuFlotante]);
+
+  useEffect(() => {
+    return () => {
+      if (cierreFlotanteTimer.current) {
+        clearTimeout(cierreFlotanteTimer.current);
+      }
+    };
+  }, []);
+
+  const cancelarCierreFlotante = () => {
+    if (cierreFlotanteTimer.current) {
+      clearTimeout(cierreFlotanteTimer.current);
+      cierreFlotanteTimer.current = null;
     }
-  }, [estaEnProveedores]);
+  };
+
+  const programarCierreFlotante = () => {
+    cancelarCierreFlotante();
+    cierreFlotanteTimer.current = setTimeout(() => {
+      setMenuFlotante(null);
+    }, 150);
+  };
+
+  const toggleGrupo = (id) => {
+    if (id === grupoActivoId) {
+      setActivoColapsado((prev) => !prev);
+      setGrupoManualAbierto(null);
+    } else {
+      setGrupoManualAbierto((prev) => (prev === id ? null : id));
+    }
+  };
+
+  const gruposMenu = useMemo(() => {
+    const definicion = [
+      {
+        id: 'venta',
+        titulo: 'Venta',
+        icono: ShoppingBag,
+        activo: estaEnVenta,
+        items: [
+          {
+            to: '/ventas/pos',
+            label: 'Nueva Venta',
+            title: 'Nueva Venta',
+            icono: Store,
+            activo: estaEnNuevaVenta,
+            permitido: true,
+          },
+          {
+            to: '/ventas',
+            end: true,
+            label: 'Historial de Pedidos',
+            title: 'Historial de Pedidos',
+            icono: Tag,
+            activo: estaEnHistorialVentas,
+            permitido: true,
+          },
+          {
+            to: '/pagos',
+            label: 'Arqueo Diario',
+            title: 'Arqueo Diario',
+            icono: CreditCard,
+            activo: estaEnArqueo,
+            permitido: esAdmin,
+          },
+        ],
+      },
+      {
+        id: 'catalogo',
+        titulo: 'Catálogo',
+        icono: Box,
+        activo: estaEnCatalogoGrupo,
+        items: [
+          {
+            to: '/productos',
+            label: 'Productos',
+            title: 'Productos',
+            icono: Shirt,
+            activo: estaEnCatalogo,
+            permitido: true,
+          },
+          {
+            to: '/categorias',
+            label: 'Categorías',
+            title: 'Categorías',
+            icono: FolderTree,
+            activo: estaEnCategorias,
+            permitido: esAdmin,
+          },
+          {
+            to: '/productos/inventario',
+            label: 'Inventario',
+            title: 'Inventario',
+            icono: Boxes,
+            activo: estaEnInventario,
+            permitido: esAdmin,
+          },
+        ],
+      },
+      {
+        id: 'abastecimiento',
+        titulo: 'Abastecimiento',
+        icono: Truck,
+        activo: estaEnAbastecimiento,
+        items: [
+          {
+            to: '/proveedores',
+            label: 'Proveedores',
+            title: 'Proveedores',
+            icono: Truck,
+            activo: estaEnProveedoresDirecto,
+            permitido: esAdmin,
+          },
+          {
+            to: '/proveedores/compras',
+            label: 'Compras',
+            title: 'Compras',
+            icono: ShoppingCart,
+            activo: estaEnCompras,
+            permitido: esAdmin,
+          },
+        ],
+      },
+    ];
+
+    return definicion
+      .map((grupo) => ({
+        ...grupo,
+        items: grupo.items.filter((item) => item.permitido),
+      }))
+      .filter((grupo) => grupo.items.length > 0);
+  }, [
+    esAdmin,
+    estaEnVenta,
+    estaEnNuevaVenta,
+    estaEnHistorialVentas,
+    estaEnArqueo,
+    estaEnCatalogoGrupo,
+    estaEnCatalogo,
+    estaEnCategorias,
+    estaEnInventario,
+    estaEnAbastecimiento,
+    estaEnProveedoresDirecto,
+    estaEnCompras,
+  ]);
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_STORAGE_KEY, colapsadoDesktop ? 'collapsed' : 'expanded');
@@ -257,97 +460,57 @@ export default function MainLayout() {
 
         {/* Navegación */}
         <nav className="flex-1 overflow-y-auto py-3">
-          {!colapsadoDesktop && (
-            <div className="px-4 pt-2 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-hover">
-              Módulos Principales
-            </div>
-          )}
+          <div className={`px-4 pt-2 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-hover ${colapsadoDesktop ? 'lg:hidden' : ''}`}>
+            Módulos Principales
+          </div>
 
-          <NavLink to="/dashboard" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
+          <NavLink to="/dashboard" title="Panel Principal" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
             <LayoutDashboard size={20} className="shrink-0" />
-            {!colapsadoDesktop && <span>Panel Principal</span>}
+            <span className={colapsadoDesktop ? 'lg:hidden' : ''}>Panel Principal</span>
           </NavLink>
 
-          <NavLink to="/clientes" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
+          <NavLink to="/clientes" title="Clientes" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
             <Users size={20} className="shrink-0" />
-            {!colapsadoDesktop && <span>Clientes</span>}
+            <span className={colapsadoDesktop ? 'lg:hidden' : ''}>Clientes</span>
           </NavLink>
 
-          <NavLink to="/ventas/pos" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-            <ShoppingBag size={20} className="shrink-0" />
-            {!colapsadoDesktop && <span>Venta (POS)</span>}
-          </NavLink>
-
-          <NavLink to="/ventas" end className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-            <Tag size={20} className="shrink-0" />
-            {!colapsadoDesktop && <span>Historial de Pedidos</span>}
-          </NavLink>
-
-          <SidebarAcordeon
-            titulo="Catálogo"
-            icono={Box}
-            to="/productos"
-            abierto={productosAbierto}
-            activo={estaEnProductos}
-            activoDirecto={estaEnCatalogo}
-            onAbrir={() => setProductosAbierto(true)}
-            onToggle={() => setProductosAbierto((prev) => !prev)}
-            colapsadoDesktop={colapsadoDesktop}
-            onNavegar={() => setAbiertoMovil(false)}
-            items={[
-              {
-                to: '/productos/inventario',
-                label: 'Inventario',
-                title: 'Inventario',
-                icono: Boxes,
-                activo: estaEnInventario,
-              },
-            ]}
-          />
-
-          <NavLink to="/pagos" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-            <CreditCard size={20} className="shrink-0" />
-            {!colapsadoDesktop && <span>Arqueo Diario</span>}
-          </NavLink>
+          {gruposMenu.map((grupo) => {
+            const abierto =
+              (grupoActivoId === grupo.id && !activoColapsado) || grupoManualAbierto === grupo.id;
+            const flotanteAbierto = Boolean(menuFlotante && menuFlotante.id === grupo.id);
+            return (
+              <SidebarAcordeon
+                key={grupo.id}
+                id={grupo.id}
+                titulo={grupo.titulo}
+                icono={grupo.icono}
+                abierto={abierto}
+                activo={grupo.activo}
+                colapsadoDesktop={colapsadoDesktop}
+                flotanteAbierto={flotanteAbierto}
+                onToggle={() => toggleGrupo(grupo.id)}
+                onAbrirFlotante={(info) => setMenuFlotante(info)}
+                onProgramarCierreFlotante={programarCierreFlotante}
+                onCancelarCierreFlotante={cancelarCierreFlotante}
+                onCerrarFlotante={() => setMenuFlotante(null)}
+                onNavegar={() => {
+                  setAbiertoMovil(false);
+                  setMenuFlotante(null);
+                }}
+                items={grupo.items}
+              />
+            );
+          })}
 
           {esAdmin && (
             <>
-              {!colapsadoDesktop && (
-                <div className="px-4 pt-4 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-hover">
-                  Operaciones Auxiliares
-                </div>
-              )}
+              <div className={`px-4 pt-4 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-hover ${colapsadoDesktop ? 'lg:hidden' : ''}`}>
+                Administración
+              </div>
 
-              <NavLink to="/categorias" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
-                <FolderTree size={20} className="shrink-0" />
-                {!colapsadoDesktop && <span>Categorías</span>}
-              </NavLink>
-
-              <SidebarAcordeon
-                titulo="Proveedores"
-                icono={Truck}
-                to="/proveedores"
-                abierto={proveedoresAbierto}
-                activo={estaEnProveedores}
-                activoDirecto={estaEnProveedoresDirecto}
-                onAbrir={() => setProveedoresAbierto(true)}
-                onToggle={() => setProveedoresAbierto((prev) => !prev)}
-                colapsadoDesktop={colapsadoDesktop}
-                onNavegar={() => setAbiertoMovil(false)}
-                items={[
-                  {
-                    to: '/proveedores/compras',
-                    label: 'Compras',
-                    title: 'Compras',
-                    icono: ShoppingCart,
-                    activo: estaEnCompras,
-                  },
-                ]}
-              />
-
-              <NavLink to="/usuarios" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
+              <NavLink to="/usuarios" title="Usuarios y Roles" className={enlaceClase} onClick={() => setAbiertoMovil(false)}>
                 <UserCog size={20} className="shrink-0" />
-                {!colapsadoDesktop && <span>Usuarios y Roles</span>}
+                <span className={colapsadoDesktop ? 'lg:hidden' : ''}>Usuarios y Roles</span>
               </NavLink>
             </>
           )}
@@ -409,6 +572,58 @@ export default function MainLayout() {
           )}
         </div>
       </aside>
+
+      {/* Menú flotante para grupos cuando el sidebar está colapsado en desktop */}
+      {colapsadoDesktop && menuFlotante && (
+        <div
+          id={`sidebar-popover-${menuFlotante.id}`}
+          data-sidebar-flotante="true"
+          role="menu"
+          aria-label={menuFlotante.titulo}
+          onMouseEnter={cancelarCierreFlotante}
+          onMouseLeave={programarCierreFlotante}
+          style={{
+            top: `${Math.min(
+              Math.max(12, menuFlotante.rect.top),
+              Math.max(12, window.innerHeight - (menuFlotante.items.length * 42 + 64))
+            )}px`,
+            left: `${menuFlotante.rect.right + 8}px`,
+          }}
+          className="hidden lg:block fixed z-[60] min-w-[215px] rounded-2xl border border-primary-soft/50 bg-white/95 backdrop-blur-md p-2 shadow-xl print:hidden"
+        >
+          <div className="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-primary-hover border-b border-line mb-1">
+            {menuFlotante.titulo}
+          </div>
+          <div className="space-y-1">
+            {menuFlotante.items.map((item) => {
+              const IconoHijo = item.icono;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuFlotante(null);
+                    setAbiertoMovil(false);
+                  }}
+                  className={({ isActive }) => {
+                    const marcado = item.activo !== undefined ? item.activo : isActive;
+                    return `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                      marcado
+                        ? 'bg-grad-accent text-white shadow-sm'
+                        : 'text-wine hover:bg-peach-light/70 hover:text-primary'
+                    }`;
+                  }}
+                >
+                  <IconoHijo size={16} className="shrink-0" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* CONTENEDOR PRINCIPAL */}
       <div className={`min-h-screen flex flex-col transition-all duration-300 ${colapsadoDesktop ? 'lg:ml-[74px]' : 'lg:ml-[270px]'}`}>

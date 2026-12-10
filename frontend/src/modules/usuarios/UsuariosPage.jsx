@@ -104,6 +104,7 @@ export default function UsuariosPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <p className="text-xs font-semibold text-muted mb-0.5">Administración / Usuarios y Roles</p>
           <h1 className="font-serif text-2xl font-bold text-wine">Usuarios y Roles</h1>
           <p className="text-sm text-muted">Control de accesos para administradores y vendedoras.</p>
         </div>

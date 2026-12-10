@@ -244,8 +244,9 @@ export default function ProductoFormPage() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-muted mb-0.5">
+            Catálogo /{' '}
             <Link to="/productos" className="text-primary hover:underline">
-              Catálogo
+              Productos
             </Link>{' '}
             / {esEdicion ? 'Editar producto' : 'Nuevo producto'}
           </p>
@@ -409,7 +410,7 @@ export default function ProductoFormPage() {
               <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-appBg px-4 py-3 cursor-pointer">
                 <div>
                   <p className="text-sm font-bold text-wine">Prenda activa en catálogo</p>
-                  <p className="text-xs text-muted">Disponible para búsquedas y Punto de Venta.</p>
+                  <p className="text-xs text-muted">Disponible para búsquedas y Nueva Venta.</p>
                 </div>
                 <input
                   type="checkbox"

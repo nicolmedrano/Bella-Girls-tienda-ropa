@@ -108,12 +108,13 @@ export default function ProductosTablaPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-muted mb-0.5">
+            Catálogo /{' '}
             <Link to="/productos" className="text-primary hover:underline">
-              Catálogo
+              Productos
             </Link>{' '}
             / Vista de tabla
           </p>
-          <h1 className="font-serif text-2xl font-bold text-wine">Catálogo · Vista de Tabla</h1>
+          <h1 className="font-serif text-2xl font-bold text-wine">Productos · Vista de Tabla</h1>
           <p className="text-sm text-muted">Listado detallado de productos activos en el catálogo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
