@@ -6,7 +6,6 @@ use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\DashboardController;
-use App\Http\Controllers\Api\DevolucionController;
 use App\Http\Controllers\Api\InventarioController;
 use App\Http\Controllers\Api\MovimientoCajaController;
 use App\Http\Controllers\Api\NotificacionController;
@@ -69,16 +68,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/productos/{producto}', [ProductoController::class, 'show']);
     Route::put('/productos/{producto}', [ProductoController::class, 'update']);
     Route::get('/inventario', [InventarioController::class, 'index']);
+    Route::get('/inventario/exportar-excel', [InventarioController::class, 'exportarExcel']);
 
-    // Ventas y POS
+    // Ventas y Nueva Venta
     Route::get('/ventas', [VentaController::class, 'index']);
     Route::get('/ventas/pos-datos', [VentaController::class, 'posDatos']);
     Route::post('/ventas', [VentaController::class, 'store']);
     Route::get('/ventas/{venta}', [VentaController::class, 'show']);
     Route::patch('/ventas/{venta}/anular', [VentaController::class, 'anular']);
-    Route::post('/ventas/{venta}/abonos', [VentaController::class, 'abonar']);
 
-    // Arqueo diario de caja, movimientos, devoluciones y pagos (Vendedor ve solo lo suyo, Admin ve todo)
+    // Arqueo diario de caja, movimientos y pagos (Vendedor ve solo lo suyo, Admin ve todo)
     Route::get('/pagos', [PagoController::class, 'index']);
     Route::patch('/pagos/{pago}/verificar', [CajaController::class, 'verificarPago']);
 
@@ -91,8 +90,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/cajas/{caja}/pdf', [CajaController::class, 'descargarPdf']);
 
     Route::post('/movimientos-caja', [MovimientoCajaController::class, 'store']);
-    Route::get('/devoluciones', [DevolucionController::class, 'index']);
-    Route::post('/devoluciones', [DevolucionController::class, 'store']);
 
     // Módulos exclusivos de Administrador
     Route::middleware('admin')->group(function () {

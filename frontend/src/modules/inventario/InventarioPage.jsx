@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Coins,
+  Download,
   Edit3,
   ExternalLink,
   Search,
@@ -45,11 +46,15 @@ function ordenarVariantes(variantes = []) {
   });
 }
 
-function obtenerEstadoStock(stock, stockMinimo) {
-  if (stock <= 0) {
+function obtenerEstadoProducto(variantes = [], stockTotal, stockMinimo) {
+  if (stockTotal <= 0) {
     return { key: 'agotado', label: 'Agotado', variante: 'danger' };
   }
-  if (stock <= stockMinimo) {
+  const tieneAgotada = variantes.some((v) => Number(v.stock_actual || 0) <= 0);
+  const tieneStockBajo = variantes.some(
+    (v) => Number(v.stock_actual || 0) > 0 && Number(v.stock_actual || 0) <= stockMinimo
+  );
+  if (tieneAgotada || tieneStockBajo) {
     return { key: 'stock_bajo', label: 'Stock bajo', variante: 'warning' };
   }
   return { key: 'normal', label: 'Normal', variante: 'success' };
@@ -126,6 +131,73 @@ export default function InventarioPage() {
   const [productoMinimo, setProductoMinimo] = useState(null);
   const [nuevoMinimo, setNuevoMinimo] = useState('3');
   const [guardandoMinimo, setGuardandoMinimo] = useState(false);
+
+  const [exportandoExcel, setExportandoExcel] = useState(false);
+  const exportandoRef = useRef(false);
+
+  const descargarExcel = async () => {
+    if (exportandoRef.current) return;
+    if (resumen.alertas_total === 0) {
+      toast.error('No hay prendas por reponer.');
+      return;
+    }
+
+    exportandoRef.current = true;
+    setExportandoExcel(true);
+    try {
+      const res = await api.get('/inventario/exportar-excel', {
+        params: {
+          buscar: buscar.trim() || undefined,
+          categoria: categoria || undefined,
+          talla: talla || undefined,
+          color: color || undefined,
+          estado_stock: estadoStock || undefined,
+        },
+        responseType: 'blob',
+      });
+
+      const disposition = res.headers?.['content-disposition'] || '';
+      const matchNombre = disposition.match(/filename="?([^"]+)"?/i);
+      const hoyISO = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/La_Paz',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+      const filename = matchNombre?.[1] || `inventario_faltantes_${hoyISO}.xlsx`;
+
+      const url = window.URL.createObjectURL(
+        new Blob([res.data], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        })
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.exito('Excel de inventario descargado.');
+    } catch (err) {
+      let msg = 'No se pudo generar el archivo Excel.';
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const parsed = JSON.parse(text);
+          if (parsed?.message) msg = parsed.message;
+        } catch {
+          // mantener mensaje por defecto
+        }
+      } else {
+        msg = extractApiError(err, msg);
+      }
+      toast.error(msg);
+    } finally {
+      exportandoRef.current = false;
+      setExportandoExcel(false);
+    }
+  };
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -438,7 +510,7 @@ export default function InventarioPage() {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {productos.length > 0 && (
               <button
                 type="button"
@@ -448,6 +520,15 @@ export default function InventarioPage() {
                 {todasExpandidas ? 'Contraer variantes' : 'Expandir variantes'}
               </button>
             )}
+            <button
+              type="button"
+              disabled={exportandoExcel}
+              onClick={descargarExcel}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-peach-light/70 px-3 py-1.5 text-xs font-bold text-primary hover:bg-grad-accent hover:text-white hover:border-transparent transition disabled:opacity-60"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {exportandoExcel ? 'Preparando…' : 'Descargar Excel'}
+            </button>
             {hayFiltros && (
               <button
                 type="button"
@@ -504,7 +585,7 @@ export default function InventarioPage() {
                       variantesOrdenadas.reduce((acc, v) => acc + Number(v.stock_actual || 0), 0)
                   );
                   const stockMinimo = Number(p.stock_minimo ?? 3);
-                  const estadoInfo = obtenerEstadoStock(stockTotal, stockMinimo);
+                  const estadoInfo = obtenerEstadoProducto(variantesOrdenadas, stockTotal, stockMinimo);
                   const { ganancia, margen } = calcularMargenProducto(p.costo_compra, p.precio_venta);
                   const varianteMargen =
                     margen === null ? 'neutral' : margen >= 30 ? 'success' : margen > 0 ? 'warning' : 'danger';
@@ -711,7 +792,7 @@ export default function InventarioPage() {
               className="input-boutique"
             />
             <p className="text-xs text-muted mt-1.5">
-              Cuando el stock total de la prenda sea igual o menor a este valor (y mayor a 0), se marcará como{' '}
+              Cuando el stock de una variante sea igual o menor a este valor (y mayor a 0), se marcará como{' '}
               <strong className="text-warning">Stock bajo</strong>.
             </p>
           </div>
