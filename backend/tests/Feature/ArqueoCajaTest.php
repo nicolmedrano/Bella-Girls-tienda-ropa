@@ -60,6 +60,7 @@ class ArqueoCajaTest extends TestCase
 
         $categoria = Categoria::create([
             'nombre' => 'Blusas Test',
+            'prefijo' => 'BLT',
             'descripcion' => 'Categoría prueba',
             'estado' => true,
             'usa_talla' => true,
@@ -69,7 +70,7 @@ class ArqueoCajaTest extends TestCase
             'id_categoria' => $categoria->id_categoria,
             'codigo' => 'TST-001',
             'nombre' => 'Blusa Seda Test',
-            'precio_compra' => 50.00,
+            'costo_compra' => 50.00,
             'precio_venta' => 100.00,
             'estado' => true,
         ]);
@@ -78,7 +79,7 @@ class ArqueoCajaTest extends TestCase
             'id_categoria' => $categoria->id_categoria,
             'codigo' => 'TST-002',
             'nombre' => 'Falda Plisada Test',
-            'precio_compra' => 80.00,
+            'costo_compra' => 80.00,
             'precio_venta' => 150.00,
             'estado' => true,
         ]);
@@ -115,8 +116,8 @@ class ArqueoCajaTest extends TestCase
             ->assertJsonPath('caja.estado', 'abierta')
             ->assertJsonPath('resumen.totales_por_metodo.efectivo', 0)
             ->assertJsonPath('resumen.totales_por_metodo.qr', 0)
-            ->assertJsonPath('resumen.totales_por_metodo.tarjeta', 0)
-            ->assertJsonPath('resumen.totales_por_metodo.transferencia', 0)
+            ->assertJsonMissingPath('resumen.totales_por_metodo.tarjeta')
+            ->assertJsonMissingPath('resumen.totales_por_metodo.transferencia')
             ->assertJsonPath('resumen.efectivo_esperado', 150);
 
         $this->assertDatabaseHas('auditoria_caja', [
@@ -151,7 +152,7 @@ class ArqueoCajaTest extends TestCase
             ->assertJsonValidationErrors(['caja']);
     }
 
-    public function test_venta_y_pago_mixto_suman_al_metodo_correcto_y_apartado_solo_abono_hoy(): void
+    public function test_venta_y_pago_mixto_suman_al_metodo_correcto_solo_efectivo_y_qr(): void
     {
         Sanctum::actingAs($this->vendedor);
         $this->postJson('/api/cajas/abrir', ['fondo_inicial' => 100])->assertStatus(201);
@@ -165,78 +166,96 @@ class ArqueoCajaTest extends TestCase
             ],
         ])->assertStatus(201);
 
-        // Venta 2: Pago mixto (Bs 100 efectivo + Bs 50 tarjeta = Bs 150)
+        // Venta 2: Pago mixto válido solo con Efectivo + QR (Bs 100 efectivo + Bs 50 QR = Bs 150)
         $this->postJson('/api/ventas', [
             'id_cliente' => $this->cliente->id_cliente,
-            'tipo_venta' => 'contado',
+            'monto_recibido' => 100,
             'pagos' => [
                 ['metodo' => 'efectivo', 'monto' => 100],
-                ['metodo' => 'tarjeta', 'monto' => 50, 'referencia' => 'VCH-771'],
+                ['metodo' => 'qr', 'monto' => 50, 'referencia' => 'QR-771'],
             ],
             'items' => [
                 ['id_variante' => $this->varianteB->id_variante, 'cantidad' => 1],
             ],
         ])->assertStatus(201);
 
-        // Venta 3: Apartado de Bs 100 con abono inicial de Bs 30 por transferencia
+        // Métodos retirados (tarjeta y transferencia) deben ser rechazados en ventas nuevas (422)
         $this->postJson('/api/ventas', [
             'id_cliente' => $this->cliente->id_cliente,
-            'tipo_venta' => 'apartado',
-            'abono_inicial' => 30,
-            'metodo_pago' => 'transferencia',
-            'referencia_pago' => 'TRF-900',
+            'metodo_pago' => 'tarjeta',
             'items' => [
                 ['id_variante' => $this->varianteA->id_variante, 'cantidad' => 1],
             ],
-        ])->assertStatus(201);
+        ])->assertStatus(422)->assertJsonValidationErrors(['metodo_pago']);
+
+        $this->postJson('/api/ventas', [
+            'id_cliente' => $this->cliente->id_cliente,
+            'metodo_pago' => 'transferencia',
+            'items' => [
+                ['id_variante' => $this->varianteA->id_variante, 'cantidad' => 1],
+            ],
+        ])->assertStatus(422)->assertJsonValidationErrors(['metodo_pago']);
 
         $actual = $this->getJson('/api/cajas/actual');
         $actual->assertStatus(200)
-            ->assertJsonPath('resumen.totales_por_metodo.qr', 100)
+            ->assertJsonPath('resumen.totales_por_metodo.qr', 150)
             ->assertJsonPath('resumen.totales_por_metodo.efectivo', 100)
-            ->assertJsonPath('resumen.totales_por_metodo.tarjeta', 50)
-            ->assertJsonPath('resumen.totales_por_metodo.transferencia', 30)
+            ->assertJsonMissingPath('resumen.totales_por_metodo.tarjeta')
+            ->assertJsonMissingPath('resumen.totales_por_metodo.transferencia')
             ->assertJsonPath('resumen.pagos_mixtos.cantidad', 1)
             ->assertJsonPath('resumen.alertas.pagos_pendientes_verificar', 1)
             ->assertJsonPath('resumen.efectivo_esperado', 200);
     }
 
-    public function test_devolucion_resta_del_metodo_correspondiente_y_restaura_stock(): void
+    public function test_anulacion_venta_resta_del_metodo_correspondiente_y_restaura_stock(): void
     {
         Sanctum::actingAs($this->vendedor);
         $this->postJson('/api/cajas/abrir', ['fondo_inicial' => 50])->assertStatus(201);
 
-        $ventaRes = $this->postJson('/api/ventas', [
+        // Venta 1: 2 prendas (Bs 200) en efectivo
+        $this->postJson('/api/ventas', [
             'id_cliente' => $this->cliente->id_cliente,
             'metodo_pago' => 'efectivo',
+            'monto_recibido' => 200,
             'items' => [
-                ['id_variante' => $this->varianteA->id_variante, 'cantidad' => 2], // Bs 200
+                ['id_variante' => $this->varianteA->id_variante, 'cantidad' => 2],
             ],
         ])->assertStatus(201);
-
-        $idVenta = $ventaRes->json('venta.id_venta');
         $this->assertSame(13, $this->varianteA->fresh()->stock_actual);
 
-        // Devolver 1 prenda (Bs 100) en efectivo
-        $devRes = $this->postJson('/api/devoluciones', [
-            'id_venta_original' => $idVenta,
-            'tipo' => 'devolucion',
-            'metodo_reembolso' => 'efectivo',
-            'motivo' => 'Cambio de opinión',
-            'items_devueltos' => [
+        // Venta 2: 1 prenda (Bs 100) en efectivo
+        $venta2Res = $this->postJson('/api/ventas', [
+            'id_cliente' => $this->cliente->id_cliente,
+            'metodo_pago' => 'efectivo',
+            'monto_recibido' => 100,
+            'items' => [
                 ['id_variante' => $this->varianteA->id_variante, 'cantidad' => 1],
             ],
+        ])->assertStatus(201);
+        $this->assertSame(12, $this->varianteA->fresh()->stock_actual);
+
+        $idVenta2 = $venta2Res->json('venta.id_venta');
+
+        // Anular Venta 2 (Bs 100) debe restaurar su stock y descontar el pago del efectivo en caja
+        $anularRes = $this->patchJson("/api/ventas/{$idVenta2}/anular", [
+            'motivo_anulacion' => 'Cambio de opinión',
         ]);
 
-        $devRes->assertStatus(201)
-            ->assertJsonPath('devolucion.monto_devuelto', '100.00');
+        $anularRes->assertStatus(200)
+            ->assertJsonPath('venta.estado', 'anulada');
 
-        $this->assertSame(14, $this->varianteA->fresh()->stock_actual);
+        $this->assertSame(13, $this->varianteA->fresh()->stock_actual);
+        $this->assertDatabaseHas('auditoria_caja', [
+            'id_venta' => $idVenta2,
+            'accion' => 'anulacion_venta',
+        ]);
 
-        // Efectivo neto ventas-devolución = 200 - 100 = 100; esperado = 50 + 100 = 150
+        // Efectivo neto = 300 - 100 = 200; esperado = 50 + 200 = 250
         $this->getJson('/api/cajas/actual')
-            ->assertJsonPath('resumen.totales_por_metodo.efectivo', 100)
-            ->assertJsonPath('resumen.efectivo_esperado', 150);
+            ->assertStatus(200)
+            ->assertJsonPath('resumen.totales_por_metodo.efectivo', 200)
+            ->assertJsonPath('resumen.efectivo_esperado', 250)
+            ->assertJsonPath('resumen.indicadores.ventas_anuladas', 1);
     }
 
     public function test_calculo_de_diferencia_con_faltante_y_con_sobrante(): void
@@ -250,6 +269,7 @@ class ArqueoCajaTest extends TestCase
 
         $this->postJson('/api/ventas', [
             'metodo_pago' => 'efectivo',
+            'monto_recibido' => 100,
             'items' => [['id_variante' => $this->varianteA->id_variante, 'cantidad' => 1]],
         ])->assertStatus(201);
 
@@ -302,6 +322,7 @@ class ArqueoCajaTest extends TestCase
 
         $ventaRes = $this->postJson('/api/ventas', [
             'metodo_pago' => 'efectivo',
+            'monto_recibido' => 100,
             'items' => [['id_variante' => $this->varianteA->id_variante, 'cantidad' => 1]],
         ])->assertStatus(201);
 
@@ -344,6 +365,7 @@ class ArqueoCajaTest extends TestCase
 
         $this->postJson('/api/ventas', [
             'metodo_pago' => 'efectivo',
+            'monto_recibido' => 100,
             'items' => [['id_variante' => $this->varianteA->id_variante, 'cantidad' => 1]],
         ])->assertStatus(201);
 
