@@ -52,7 +52,9 @@ class InventarioController extends Controller
                 if ($colorFiltro) {
                     $q->where('variantes_producto.color', $colorFiltro);
                 }
-                if ($estadoStockFiltro === 'agotado') {
+                if ($estadoStockFiltro === 'critico') {
+                    $q->whereColumn('variantes_producto.stock_actual', '<=', 'productos.stock_minimo');
+                } elseif ($estadoStockFiltro === 'agotado') {
                     $q->where('variantes_producto.stock_actual', '<=', 0);
                 } elseif ($estadoStockFiltro === 'stock_bajo') {
                     $q->where('variantes_producto.stock_actual', '>', 0)
@@ -150,7 +152,9 @@ class InventarioController extends Controller
 
         if ($request->filled('estado_stock')) {
             $estadoStock = $request->get('estado_stock');
-            if ($estadoStock === 'agotado') {
+            if ($estadoStock === 'critico') {
+                $query->whereColumn('variantes_producto.stock_actual', '<=', 'productos.stock_minimo');
+            } elseif ($estadoStock === 'agotado') {
                 $query->where('variantes_producto.stock_actual', '<=', 0);
             } elseif ($estadoStock === 'stock_bajo') {
                 $query->where('variantes_producto.stock_actual', '>', 0)

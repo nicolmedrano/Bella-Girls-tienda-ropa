@@ -43,8 +43,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/dashboard/resumen', [DashboardController::class, 'resumen']);
     Route::get('/dashboard/clientes', [DashboardController::class, 'clientes']);
+    Route::get('/dashboard/caja-hoy', [DashboardController::class, 'cajaHoy']);
+    Route::get('/dashboard/metodos-pago', [DashboardController::class, 'metodosPago']);
     Route::get('/dashboard/stock-categorias', [DashboardController::class, 'stockCategorias']);
     Route::get('/dashboard/top-prendas', [DashboardController::class, 'topPrendas']);
+    Route::get('/dashboard/por-reponer', [DashboardController::class, 'porReponer']);
     Route::get('/dashboard/ingresos-compras', [DashboardController::class, 'ingresosCompras']);
     Route::get('/dashboard/ultimas-ventas', [DashboardController::class, 'ultimasVentas']);
     Route::get('/notificaciones', [NotificacionController::class, 'index']);

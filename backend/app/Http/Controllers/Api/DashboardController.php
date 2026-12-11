@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Caja;
 use App\Models\Cliente;
 use App\Models\ProductoVariante;
 use App\Models\Venta;
+use App\Services\ArqueoService;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, ArqueoService $arqueoService): JsonResponse
     {
         $periodo = (string) $request->query('periodo', 'mes');
 
@@ -22,8 +24,11 @@ class DashboardController extends Controller
             'success' => true,
             'resumen' => $this->obtenerResumen($periodo),
             'clientes' => $this->obtenerClientes($periodo),
+            'caja_hoy' => $this->obtenerCajaHoy($arqueoService),
+            'metodos_pago' => $this->obtenerMetodosPago($periodo),
             'stock_categorias' => $this->obtenerStockCategorias(),
             'top_prendas' => $this->obtenerTopPrendas($periodo),
+            'por_reponer' => $this->obtenerPorReponer(),
             'ingresos_compras' => $this->obtenerIngresosCompras(),
             'ultimas_ventas' => $this->obtenerUltimasVentas(),
         ], 200);
@@ -49,6 +54,24 @@ class DashboardController extends Controller
         ], 200);
     }
 
+    public function cajaHoy(ArqueoService $arqueoService): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            ...$this->obtenerCajaHoy($arqueoService),
+        ], 200);
+    }
+
+    public function metodosPago(Request $request): JsonResponse
+    {
+        $periodo = (string) $request->query('periodo', 'mes');
+
+        return response()->json([
+            'success' => true,
+            ...$this->obtenerMetodosPago($periodo),
+        ], 200);
+    }
+
     public function stockCategorias(): JsonResponse
     {
         return response()->json([
@@ -64,6 +87,14 @@ class DashboardController extends Controller
         return response()->json([
             'success' => true,
             ...$this->obtenerTopPrendas($periodo),
+        ], 200);
+    }
+
+    public function porReponer(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            ...$this->obtenerPorReponer(),
         ], 200);
     }
 
@@ -83,6 +114,9 @@ class DashboardController extends Controller
         ], 200);
     }
 
+    /**
+     * Resuelve el rango actual y su periodo equivalente exacto anterior.
+     */
     private function resolverPeriodo(string $periodo): array
     {
         Carbon::setLocale('es');
@@ -94,6 +128,8 @@ class DashboardController extends Controller
                 $etiqueta = 'Hoy';
                 $inicio = $ahora->copy()->startOfDay();
                 $fin = $ahora->copy()->endOfDay();
+                $prevInicio = $ahora->copy()->subDay()->startOfDay();
+                $prevFin = $ahora->copy()->subDay()->endOfDay();
                 break;
 
             case '7d':
@@ -101,6 +137,8 @@ class DashboardController extends Controller
                 $etiqueta = 'Últimos 7 días';
                 $inicio = $ahora->copy()->subDays(6)->startOfDay();
                 $fin = $ahora->copy()->endOfDay();
+                $prevInicio = $ahora->copy()->subDays(13)->startOfDay();
+                $prevFin = $ahora->copy()->subDays(7)->endOfDay();
                 break;
 
             case '6m':
@@ -108,6 +146,8 @@ class DashboardController extends Controller
                 $etiqueta = 'Últimos 6 meses';
                 $inicio = $ahora->copy()->subMonthsNoOverflow(5)->startOfMonth()->startOfDay();
                 $fin = $ahora->copy()->endOfDay();
+                $prevInicio = $inicio->copy()->subMonthsNoOverflow(6)->startOfMonth()->startOfDay();
+                $prevFin = $inicio->copy()->subSecond();
                 break;
 
             case 'mes':
@@ -116,13 +156,14 @@ class DashboardController extends Controller
                 $etiqueta = 'Este mes';
                 $inicio = $ahora->copy()->startOfMonth()->startOfDay();
                 $fin = $ahora->copy()->endOfDay();
+
+                // Compara mismos días transcurridos: ej. 1-10 dic vs 1-10 nov
+                $mesAnterior = $ahora->copy()->subMonthsNoOverflow(1);
+                $prevInicio = $mesAnterior->copy()->startOfMonth()->startOfDay();
+                $diaFinAnterior = min((int) $ahora->day, (int) $mesAnterior->daysInMonth);
+                $prevFin = $mesAnterior->copy()->day($diaFinAnterior)->endOfDay();
                 break;
         }
-
-        // Período inmediatamente anterior de exactamente el mismo largo en días calendario
-        $dias = (int) $inicio->copy()->startOfDay()->diffInDays($fin->copy()->startOfDay()) + 1;
-        $prevFin = $inicio->copy()->subSecond();
-        $prevInicio = $inicio->copy()->subDays($dias)->startOfDay();
 
         return [
             'clave' => $clave,
@@ -145,13 +186,42 @@ class DashboardController extends Controller
             ->where('variantes_producto.estado', true);
     }
 
-    private function calcularVariacion(float|int $actual, float|int $anterior): ?float
+    /**
+     * Calcula variación honesta:
+     * - Si el periodo anterior es <= 0: sin_datos (evita divisiones entre 0)
+     * - Si el porcentaje supera ±500 %: devuelve diferencia absoluta (+Bs X o +X)
+     * - Si está dentro de ±500 %: devuelve porcentaje
+     */
+    private function calcularVariacion(float|int $actual, float|int $anterior, bool $esMoneda = false): array
     {
+        $dif = round((float) $actual - (float) $anterior, 2);
+
         if ($anterior <= 0) {
-            return null;
+            return [
+                'tipo' => 'sin_datos',
+                'porcentaje' => null,
+                'diferencia' => $dif,
+                'es_moneda' => $esMoneda,
+            ];
         }
 
-        return round((($actual - $anterior) / $anterior) * 100, 1);
+        $porcentaje = round((($actual - $anterior) / $anterior) * 100, 1);
+
+        if (abs($porcentaje) >= 500) {
+            return [
+                'tipo' => 'absoluto',
+                'porcentaje' => null,
+                'diferencia' => $dif,
+                'es_moneda' => $esMoneda,
+            ];
+        }
+
+        return [
+            'tipo' => 'porcentaje',
+            'porcentaje' => $porcentaje,
+            'diferencia' => $dif,
+            'es_moneda' => $esMoneda,
+        ];
     }
 
     private function obtenerResumen(string $periodo): array
@@ -179,6 +249,7 @@ class DashboardController extends Controller
         $prendasEnStock = (int) $this->baseStockActivoQuery()
             ->sum('variantes_producto.stock_actual');
 
+        // Misma regla única de Inventario y Excel "Por reponer": ProductoVariante::resumenCritico()
         $conteoCritico = ProductoVariante::resumenCritico();
 
         return [
@@ -187,14 +258,16 @@ class DashboardController extends Controller
                 'etiqueta' => $rango['etiqueta'],
                 'desde' => $rango['inicio']->toDateString(),
                 'hasta' => $rango['fin']->toDateString(),
+                'prev_desde' => $rango['prevInicio']->toDateString(),
+                'prev_hasta' => $rango['prevFin']->toDateString(),
             ],
             'ventas' => [
                 'total' => $totalVentas,
-                'variacion' => $this->calcularVariacion($totalVentas, $totalVentasPrev),
+                'variacion' => $this->calcularVariacion($totalVentas, $totalVentasPrev, true),
             ],
             'pedidos' => [
                 'total' => $pedidos,
-                'variacion' => $this->calcularVariacion($pedidos, $pedidosPrev),
+                'variacion' => $this->calcularVariacion($pedidos, $pedidosPrev, false),
             ],
             'stock' => [
                 'unidades_totales' => $prendasEnStock,
@@ -204,6 +277,7 @@ class DashboardController extends Controller
                 'total' => $conteoCritico['total'],
                 'agotadas' => $conteoCritico['agotadas'],
                 'stock_bajo' => $conteoCritico['stock_bajo'],
+                'criterio' => 'variantes_con_stock_menor_o_igual_al_minimo',
                 'variacion' => null,
             ],
         ];
@@ -223,19 +297,125 @@ class DashboardController extends Controller
             ->whereBetween('created_at', [$rango['prevInicio'], $rango['prevFin']])
             ->count();
 
-        $conComprasPeriodo = (int) DB::table('ventas')
+        $resumenVentasClientes = DB::table('ventas')
             ->where('estado', 'completada')
-            ->whereNotNull('id_cliente')
             ->whereBetween('fecha_venta', [$rango['inicio'], $rango['fin']])
-            ->distinct()
-            ->count('id_cliente');
+            ->selectRaw('
+                COUNT(DISTINCT CASE WHEN id_cliente IS NOT NULL THEN id_cliente END) as clientas_con_compras,
+                COUNT(CASE WHEN id_cliente IS NULL THEN 1 END) as ventas_publico_general
+            ')
+            ->first();
 
         return [
             'periodo' => $rango['clave'],
             'total' => $totalClientes,
             'nuevos' => $nuevosPeriodo,
-            'con_compras' => $conComprasPeriodo,
-            'variacion_nuevos' => $this->calcularVariacion($nuevosPeriodo, $nuevosAnterior),
+            'con_compras' => (int) ($resumenVentasClientes->clientas_con_compras ?? 0),
+            'ventas_publico_general' => (int) ($resumenVentasClientes->ventas_publico_general ?? 0),
+            'variacion_nuevos' => $this->calcularVariacion($nuevosPeriodo, $nuevosAnterior, false),
+        ];
+    }
+
+    private function obtenerCajaHoy(ArqueoService $arqueoService): array
+    {
+        $hoyFecha = Carbon::now('America/La_Paz')->toDateString();
+        $caja = $arqueoService->obtenerCajaAbierta();
+
+        if ($caja) {
+            $resumen = $arqueoService->calcularResumenCaja($caja);
+
+            return [
+                'abierta' => true,
+                'estado' => $caja->estado,
+                'fecha_jornada' => $caja->fecha_jornada?->toDateString() ?? $hoyFecha,
+                'fecha_apertura' => $caja->fecha_apertura?->toIso8601String(),
+                'responsable' => $caja->usuarioApertura?->nombre_completo,
+                'fondo_inicial' => round((float) $caja->fondo_inicial, 2),
+                'efectivo' => round((float) ($resumen['totales_por_metodo']['efectivo'] ?? 0), 2),
+                'qr' => round((float) ($resumen['totales_por_metodo']['qr'] ?? 0), 2),
+                'numero_ventas' => (int) ($resumen['indicadores']['numero_ventas'] ?? 0),
+            ];
+        }
+
+        // Si ya se abrió y cerró una caja hoy, mostrar su resumen cerrado del día
+        $cajaHoyCerrada = Caja::with('usuarioApertura')
+            ->whereDate('fecha_jornada', $hoyFecha)
+            ->orderByDesc('fecha_apertura')
+            ->first();
+
+        if ($cajaHoyCerrada) {
+            $resumen = $arqueoService->calcularResumenCaja($cajaHoyCerrada);
+
+            return [
+                'abierta' => false,
+                'estado' => 'cerrada',
+                'codigo_arqueo' => $cajaHoyCerrada->codigo_arqueo,
+                'fecha_jornada' => $cajaHoyCerrada->fecha_jornada?->toDateString() ?? $hoyFecha,
+                'fecha_apertura' => $cajaHoyCerrada->fecha_apertura?->toIso8601String(),
+                'responsable' => $cajaHoyCerrada->usuarioApertura?->nombre_completo,
+                'fondo_inicial' => round((float) $cajaHoyCerrada->fondo_inicial, 2),
+                'efectivo' => round((float) ($resumen['totales_por_metodo']['efectivo'] ?? 0), 2),
+                'qr' => round((float) ($resumen['totales_por_metodo']['qr'] ?? 0), 2),
+                'numero_ventas' => (int) ($resumen['indicadores']['numero_ventas'] ?? 0),
+            ];
+        }
+
+        return [
+            'abierta' => false,
+            'estado' => 'cerrada',
+            'fecha_jornada' => $hoyFecha,
+            'fecha_apertura' => null,
+            'responsable' => null,
+            'fondo_inicial' => 0.0,
+            'efectivo' => 0.0,
+            'qr' => 0.0,
+            'numero_ventas' => 0,
+        ];
+    }
+
+    private function obtenerMetodosPago(string $periodo): array
+    {
+        $rango = $this->resolverPeriodo($periodo);
+
+        $rows = DB::table('pagos')
+            ->join('ventas', 'pagos.id_venta', '=', 'ventas.id_venta')
+            ->where('ventas.estado', 'completada')
+            ->where('pagos.estado', 'completado')
+            ->whereIn('pagos.metodo', ['efectivo', 'qr'])
+            ->whereBetween('ventas.fecha_venta', [$rango['inicio'], $rango['fin']])
+            ->groupBy('pagos.metodo')
+            ->selectRaw('pagos.metodo, COUNT(*) as cantidad, COALESCE(SUM(pagos.monto), 0) as total')
+            ->get()
+            ->keyBy('metodo');
+
+        $montoEfectivo = round((float) ($rows->get('efectivo')->total ?? 0), 2);
+        $cantEfectivo = (int) ($rows->get('efectivo')->cantidad ?? 0);
+        $montoQr = round((float) ($rows->get('qr')->total ?? 0), 2);
+        $cantQr = (int) ($rows->get('qr')->cantidad ?? 0);
+
+        $totalPeriodo = round($montoEfectivo + $montoQr, 2);
+
+        $metodos = [
+            [
+                'metodo' => 'efectivo',
+                'label' => 'Efectivo',
+                'monto' => $montoEfectivo,
+                'cantidad' => $cantEfectivo,
+                'porcentaje' => $totalPeriodo > 0 ? round(($montoEfectivo / $totalPeriodo) * 100, 1) : 0.0,
+            ],
+            [
+                'metodo' => 'qr',
+                'label' => 'QR / Banco',
+                'monto' => $montoQr,
+                'cantidad' => $cantQr,
+                'porcentaje' => $totalPeriodo > 0 ? round(($montoQr / $totalPeriodo) * 100, 1) : 0.0,
+            ],
+        ];
+
+        return [
+            'periodo' => $rango['clave'],
+            'total' => $totalPeriodo,
+            'metodos' => $metodos,
         ];
     }
 
@@ -244,35 +424,46 @@ class DashboardController extends Controller
         $rows = $this->baseStockActivoQuery()
             ->leftJoin('categorias', 'productos.id_categoria', '=', 'categorias.id_categoria')
             ->groupBy('categorias.id_categoria', 'categorias.nombre')
-            ->selectRaw("COALESCE(categorias.nombre, 'Sin categoría') as nombre, SUM(variantes_producto.stock_actual) as total_stock")
+            ->selectRaw("categorias.id_categoria, COALESCE(categorias.nombre, 'Sin categoría') as nombre, SUM(variantes_producto.stock_actual) as total_stock")
             ->havingRaw('SUM(variantes_producto.stock_actual) > 0')
             ->orderByDesc('total_stock')
             ->orderBy('nombre')
             ->get();
 
-        $maxCategorias = 5;
+        $totalUnidades = (int) $rows->sum('total_stock');
         $categorias = [];
+        $otrasDetalle = [];
         $otrasUnidades = 0;
-        $totalUnidades = 0;
 
-        foreach ($rows as $idx => $row) {
+        foreach ($rows as $row) {
             $unidades = (int) $row->total_stock;
-            $totalUnidades += $unidades;
+            $porcentaje = $totalUnidades > 0 ? round(($unidades / $totalUnidades) * 100, 1) : 0.0;
 
-            if ($idx < $maxCategorias || $rows->count() <= $maxCategorias) {
-                $categorias[] = [
+            if ($porcentaje < 5.0) {
+                $otrasUnidades += $unidades;
+                $otrasDetalle[] = [
+                    'id_categoria' => $row->id_categoria ? (int) $row->id_categoria : null,
                     'nombre' => $row->nombre,
                     'unidades' => $unidades,
+                    'porcentaje' => $porcentaje,
                 ];
             } else {
-                $otrasUnidades += $unidades;
+                $categorias[] = [
+                    'id_categoria' => $row->id_categoria ? (int) $row->id_categoria : null,
+                    'nombre' => $row->nombre,
+                    'unidades' => $unidades,
+                    'porcentaje' => $porcentaje,
+                ];
             }
         }
 
         if ($otrasUnidades > 0) {
             $categorias[] = [
+                'id_categoria' => count($otrasDetalle) === 1 ? $otrasDetalle[0]['id_categoria'] : null,
                 'nombre' => 'Otras',
                 'unidades' => $otrasUnidades,
+                'porcentaje' => $totalUnidades > 0 ? round(($otrasUnidades / $totalUnidades) * 100, 1) : 0.0,
+                'incluye' => $otrasDetalle,
             ];
         }
 
@@ -309,6 +500,44 @@ class DashboardController extends Controller
         return [
             'periodo' => $rango['clave'],
             'prendas' => $rows,
+        ];
+    }
+
+    private function obtenerPorReponer(): array
+    {
+        $variantes = ProductoVariante::criticas()
+            ->join('productos as p', 'p.id_producto', '=', 'variantes_producto.id_producto')
+            ->with(['producto.categoria'])
+            ->select('variantes_producto.*')
+            ->orderByRaw('CASE WHEN variantes_producto.stock_actual <= 0 THEN 0 ELSE 1 END ASC')
+            ->orderBy('variantes_producto.stock_actual', 'asc')
+            ->orderByRaw('(p.stock_minimo - variantes_producto.stock_actual) DESC')
+            ->orderBy('p.nombre', 'asc')
+            ->limit(5)
+            ->get()
+            ->map(function (ProductoVariante $v) {
+                $stock = (int) $v->stock_actual;
+                $minimo = (int) ($v->producto?->stock_minimo ?? 3);
+
+                return [
+                    'id_variante' => $v->id_variante,
+                    'id_producto' => $v->id_producto,
+                    'codigo_sku' => $v->codigo_sku ?: $v->producto?->codigo,
+                    'prenda' => $v->producto?->nombre ?? 'Prenda',
+                    'categoria' => $v->producto?->categoria?->nombre ?? 'Sin categoría',
+                    'talla' => $v->talla,
+                    'color' => $v->color,
+                    'stock_actual' => $stock,
+                    'stock_minimo' => $minimo,
+                    'estado' => $stock <= 0 ? 'agotado' : 'stock_bajo',
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'resumen' => ProductoVariante::resumenCritico(),
+            'variantes' => $variantes,
         ];
     }
 

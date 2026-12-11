@@ -89,7 +89,7 @@ export default function InventarioPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [buscar, setBuscar] = useState(() => searchParams.get('buscar') || '');
-  const [categoria, setCategoria] = useState('');
+  const [categoria, setCategoria] = useState(() => searchParams.get('categoria') || '');
   const [talla, setTalla] = useState('');
   const [color, setColor] = useState('');
   const [estadoStock, setEstadoStock] = useState(() => searchParams.get('estado_stock') || '');
@@ -100,8 +100,10 @@ export default function InventarioPage() {
 
   useEffect(() => {
     const qBuscar = searchParams.get('buscar') || '';
+    const qCategoria = searchParams.get('categoria') || '';
     const qEstado = searchParams.get('estado_stock') || '';
     setBuscar(qBuscar);
+    setCategoria(qCategoria);
     setEstadoStock(qEstado);
     setPage(1);
   }, [searchParams]);
@@ -481,6 +483,7 @@ export default function InventarioPage() {
             className="input-boutique"
           >
             <option value="">Todos los estados</option>
+            <option value="critico">Agotadas / Stock bajo</option>
             <option value="normal">Normal</option>
             <option value="stock_bajo">Stock bajo</option>
             <option value="agotado">Agotado</option>
